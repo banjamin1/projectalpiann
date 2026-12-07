@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Saya – Rakai</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Caveat:wght@500;700&family=Caveat+Brush&family=JetBrains+Mono:wght@500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ===== 1. WARNA & FONT (ubah di sini) ===== */
+        :root {
+            --bg: #06101f;
+            --wall: #1b2740;
+            --panel: #0e1b33;
+            --line: #1f3358;
+            --cyan: #22d3ee;
+            --violet: #7c5cff;
+            --lime: #b8f34a;
+            --pink: #ff5c8a;
+            --paper: #ffe680;
+            --text: #eaf4ff;
+            --mute: #93a8c9;
+            --marker: 'Permanent Marker', cursive;
+            --hand: 'Caveat', cursive;
+            --brush: 'Caveat Brush', cursive;
+            --mono: 'JetBrains Mono', monospace;
+            color-scheme: dark
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--hand);
+            padding: 18px 14px calc(36px + env(safe-area-inset-bottom, 0px))
+        }
+
+        .top {
+            max-width: 1100px;
+            margin: 0 auto 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .logo {
+            font-family: var(--mono);
+            font-weight: 700;
+            color: var(--cyan);
+            font-size: 18px
+        }
+
+        .logo i {
+            font-style: normal;
+            color: var(--lime)
+        }
+
+        .tip {
+            font-size: 22px;
+            color: var(--mute)
+        }
+
+        /* ===== 2. PAPAN DINDING + LAMPU SOROT ===== */
+        .board {
+            position: relative;
+            max-width: 1100px;
+            height: 780px;
+            margin: 0 auto;
+            border-radius: 28px;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% 0, #3a4a6b 0, var(--wall) 55%, #0d1424 100%);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
+            touch-action: pan-y
+        }
+
+        .board::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .06) 1px, transparent 1px);
+            background-size: 64px 64px;
+            pointer-events: none
+        }
+
+        .board::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            opacity: .5;
+            pointer-events: none;
+            background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .6 0 0 0 0 .65 0 0 0 0 .8 0 0 0 .12 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")
+        }
+
+        .spot {
+            position: absolute;
+            top: 0;
+            left: calc(var(--lx, 50%) - 300px);
+            width: 600px;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 80%);
+            clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+            filter: blur(8px);
+            pointer-events: none;
+            transition: left .25s ease-out
+        }
+
+        .strings {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2
+        }
+
+        .strings path {
+            fill: none;
+            stroke-width: 3.5;
+            stroke-linecap: round
+        }
+
+        /* ===== 3. JUDUL "PROJECT SAYA" ===== */
+        .title {
+            position: absolute;
+            left: 50%;
+            top: 46%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-family: var(--marker);
+            font-size: clamp(46px, 9.4vw, 118px);
+            line-height: .95;
+            letter-spacing: .02em;
+            z-index: 1;
+            user-select: none
+        }
+
+        .title span {
+            display: inline-block;
+            text-shadow: 5px 5px 0 var(--violet);
+            transition: transform .2s
+        }
+
+        .title span:hover {
+            transform: rotate(-6deg) translateY(-6px)
+        }
+
+        .title span:nth-child(odd) {
+            transform: rotate(-3deg)
+        }
+
+        .title span:nth-child(3n) {
+            transform: translateY(6px) rotate(2deg)
+        }
+
+        .title .l2 {
+            display: block;
+            color: var(--lime);
+            margin-top: 6px
+        }
+
+        .o {
+            display: inline-block;
+            width: .86em;
+            height: .86em;
+            border-radius: 50%;
+            overflow: hidden;
+            vertical-align: -.08em;
+            background: linear-gradient(160deg, #a9abb0, #767880);
+            border: .07em solid var(--text);
+            box-shadow: 5px 5px 0 var(--violet)
+        }
+
+        .o svg {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .cap {
+            position: absolute;
+            font-size: 24px;
+            color: var(--mute);
+            line-height: 1.05;
+            z-index: 1;
+            pointer-events: none
+        }
+
+        .c1 {
+            left: 5%;
+            bottom: 7%;
+            transform: rotate(-3deg)
+        }
+
+        .c2 {
+            right: 5%;
+            bottom: 9%;
+            text-align: right;
+            transform: rotate(3deg)
+        }
+
+        /* ===== 4. KERTAS PROJECT (bisa digeser, klik untuk detail) ===== */
+        .note {
+            position: absolute;
+            left: var(--x);
+            top: var(--y);
+            width: 218px;
+            padding: 20px 16px 14px;
+            background: linear-gradient(160deg, #fff0a0, var(--paper));
+            color: #2b2410;
+            transform: rotate(var(--r));
+            box-shadow: 6px 9px 0 rgba(0, 0, 0, .35);
+            cursor: grab;
+            z-index: 3;
+            touch-action: none;
+            user-select: none;
+            transition: box-shadow .2s, transform .2s
+        }
+
+        .note:hover {
+            transform: rotate(0) translateY(-4px);
+            box-shadow: 8px 14px 0 rgba(0, 0, 0, .35)
+        }
+
+        .note.drag {
+            cursor: grabbing;
+            transform: rotate(0) scale(1.04);
+            z-index: 6
+        }
+
+        .note::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 26px;
+            height: 26px;
+            background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, .18) 50%)
+        }
+
+        .note:focus-visible {
+            outline: 3px solid var(--lime);
+            outline-offset: 4px
+        }
+
+        .pin {
+            position: absolute;
+            left: 50%;
+            top: -12px;
+            width: 24px;
+            height: 24px;
+            margin-left: -12px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fff9, var(--c) 45%);
+            box-shadow: 0 5px 6px rgba(0, 0, 0, .45);
+            border: 2px solid rgba(0, 0, 0, .25)
+        }
+
+        .chip {
+            display: inline-block;
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background: var(--c);
+            color: #06101f
+        }
+
+        .note h3 {
+            font-family: var(--brush);
+            font-weight: 400;
+            font-size: 31px;
+            line-height: 1;
+            margin: 8px 0 4px
+        }
+
+        .note p {
+            margin: 0 0 8px;
+            font-size: 19px;
+            line-height: 1.05
+        }
+
+        .note b {
+            font-size: 19px;
+            color: #6a3df0
+        }
+
+        .n1 {
+            --x: 6%;
+            --y: 12%;
+            --r: -3deg
+        }
+
+        .n2 {
+            --x: 70%;
+            --y: 15%;
+            --r: 3deg
+        }
+
+        .n3 {
+            --x: 38%;
+            --y: 66%;
+            --r: -2deg
+        }
+
+        /* ===== 5. POPUP DETAIL ===== */
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(3, 8, 18, .78);
+            backdrop-filter: blur(6px);
+            display: grid;
+            place-items: center;
+            padding: 14px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .25s, visibility .25s
+        }
+
+        .modal.on {
+            opacity: 1;
+            visibility: visible
+        }
+
+        .sheet {
+            position: relative;
+            width: min(960px, 100%);
+            max-height: calc(100vh - 28px);
+            overflow: auto;
+            background: var(--panel);
+            border: 3px solid var(--text);
+            border-radius: 26px;
+            box-shadow: 10px 10px 0 var(--ac, var(--violet));
+            display: grid;
+            grid-template-columns: 1.15fr .85fr;
+            transform: translateY(24px) rotate(-1deg) scale(.96);
+            transition: transform .35s cubic-bezier(.3, 1.4, .5, 1)
+        }
+
+        .modal.on .sheet {
+            transform: none
+        }
+
+        .x {
+            position: absolute;
+            right: 12px;
+            top: 10px;
+            z-index: 3;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid var(--text);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 22px;
+            cursor: pointer
+        }
+
+        .gal {
+            padding: 18px;
+            min-width: 0
+        }
+
+        .vp {
+            overflow: hidden;
+            border-radius: 16px;
+            border: 2px solid var(--line)
+        }
+
+        .trk {
+            display: flex;
+            transition: transform .45s cubic-bezier(.5, 0, .2, 1)
+        }
+
+        .sl {
+            flex: 0 0 100%;
+            min-width: 0
+        }
+
+        .sl svg {
+            display: block;
+            width: 100%;
+            height: auto
+        }
+
+        .sc {
+            padding: 12px 6px 0;
+            min-height: 92px
+        }
+
+        .sc h4 {
+            font-family: var(--brush);
+            font-weight: 400;
+            font-size: 30px;
+            margin: 0;
+            color: var(--ac)
+        }
+
+        .sc p {
+            margin: 2px 0 0;
+            font-size: 21px;
+            line-height: 1.05;
+            color: var(--mute)
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 8px
+        }
+
+        .nav button {
+            font-family: var(--brush);
+            font-size: 22px;
+            border: 0;
+            border-radius: 99px;
+            padding: 6px 18px;
+            background: var(--ac);
+            color: #06101f;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--text)
+        }
+
+        .dots {
+            display: flex;
+            gap: 8px
+        }
+
+        .dots i {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--line);
+            cursor: pointer
+        }
+
+        .dots i.on {
+            background: var(--ac);
+            transform: scale(1.3)
+        }
+
+        .info {
+            padding: 26px 24px 24px 8px
+        }
+
+        .info h2 {
+            font-family: var(--marker);
+            font-weight: 400;
+            font-size: 36px;
+            margin: 0 0 8px;
+            line-height: 1
+        }
+
+        .info p {
+            font-size: 22px;
+            line-height: 1.1;
+            color: var(--mute);
+            margin: 0 0 12px
+        }
+
+        .info ul {
+            margin: 0 0 14px;
+            padding-left: 20px;
+            font-size: 21px;
+            line-height: 1.1
+        }
+
+        .info li {
+            margin-bottom: 5px
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .tags span {
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 99px;
+            border: 2px solid var(--ac);
+            color: var(--ac)
+        }
+
+        .contact {
+            max-width: 1100px;
+            margin: 22px auto 0;
+            display: flex;
+            gap: 22px;
+            flex-wrap: wrap;
+            justify-content: center;
+            font-size: 25px
+        }
+
+        .contact a {
+            color: var(--lime);
+            text-decoration: none;
+            border-bottom: 2px dashed currentColor
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        .x:focus-visible {
+            outline: 3px solid var(--lime);
+            outline-offset: 3px
+        }
+
+        @media(max-width:820px) {
+            .sheet {
+                grid-template-columns: 1fr
+            }
+
+            .info {
+                padding: 0 20px 22px
+            }
+        }
+
+        @media(max-width:700px) {
+            .board {
+                height: 1020px
+            }
+
+            .title {
+                top: 24%
+            }
+
+            .n1 {
+                --x: 6%;
+                --y: 42%
+            }
+
+            .n2 {
+                --x: 34%;
+                --y: 58%
+            }
+
+            .n3 {
+                --x: 8%;
+                --y: 75%
+            }
+
+            .c1,
+            .c2 {
+                display: none
+            }
+
+            .note {
+                width: 200px
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            * {
+                transition: none !important;
+                animation: none !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="top"><span class="logo">alpian<i>@net</i></span><span class="tip">Geser kertas, klik untuk lihat
+            detail</span></div>
+
+    <div class="board" id="board">
+        <div class="spot"></div>
+        <svg class="strings" id="strings"></svg>
+
+        <!-- JUDUL: huruf O berisi karakter header Portfolio IT -->
+        <div class="title" id="title" aria-label="Project Saya">
+            <span>P</span><span>R</span><span class="o"><svg viewBox="30 18 140 120" shape-rendering="crispEdges"
+                    aria-hidden="true">
+                    <g fill="#0c0c10">
+                        <rect x="40" y="10" width="120" height="20" />
+                        <rect x="30" y="30" width="140" height="50" />
+                        <rect x="30" y="80" width="20" height="40" />
+                        <rect x="150" y="80" width="20" height="30" />
+                        <rect x="50" y="80" width="40" height="10" />
+                        <rect x="110" y="80" width="40" height="10" />
+                    </g>
+                    <g fill="#f3cba5">
+                        <rect x="50" y="90" width="100" height="40" />
+                        <rect x="90" y="80" width="20" height="10" />
+                        <rect x="40" y="100" width="10" height="20" />
+                        <rect x="150" y="100" width="10" height="20" />
+                    </g>
+                    <rect fill="#fff" x="40" y="120" width="10" height="10" />
+                    <rect fill="#d9a47e" x="96" y="126" width="8" height="6" />
+                    <g fill="rgba(255,255,255,.3)" stroke="#0c0c10" stroke-width="6">
+                        <rect x="54" y="96" width="42" height="30" />
+                        <rect x="104" y="96" width="42" height="30" />
+                    </g>
+                    <g fill="#0c0c10">
+                        <rect x="94" y="104" width="12" height="5" />
+                        <rect x="70" y="106" width="8" height="12" />
+                        <rect x="120" y="106" width="8" height="12" />
+                    </g>
+                    <rect fill="#b9745a" x="90" y="136" width="20" height="4" />
+                </svg></span><span>J</span><span>E</span><span>C</span><span>T</span>
+            <span class="l2"><span>S</span><span>A</span><span>Y</span><span>A</span></span>
+        </div>
+
+        <div class="cap c1">↗ Daftar kerjaan yang<br>pernah kubangun sendiri</div>
+        <div class="cap c2">Network Engineer ·<br>suka bikin tools ↙</div>
+
+        <!-- KERTAS PROJECT: ganti judul & ringkasan di sini; detailnya ada di data JS di bawah -->
+        <div class="note n1" data-p="daily" style="--c:var(--lime)" role="button" tabindex="0"><i class="pin"></i><span
+                class="chip">Aplikasi Web</span>
+            <h3>Daily Activity</h3>
+            <p>Rutinitas harian untuk anak sekolah.</p><b>Lihat detail →</b>
+        </div>
+        <div class="note n2" data-p="noc" style="--c:var(--cyan)" role="button" tabindex="0"><i class="pin"></i><span
+                class="chip">Jaringan</span>
+            <h3>MikroTik NOC</h3>
+            <p>Monitoring router lewat API.</p><b>Lihat detail →</b>
+        </div>
+        <div class="note n3" data-p="shop" style="--c:var(--pink)" role="button" tabindex="0"><i class="pin"></i><span
+                class="chip">Seller Tools</span>
+            <h3>Marketplace Management</h3>
+            <p>Hitung laba & pantau paket.</p><b>Lihat detail →</b>
+        </div>
+    </div>
+
+    <div class="contact"><a href="mailto:halo@rakai.id">halo@alpian.id</a><a href="./portfolio-it.html">Back Website</a><a href="#">GitHub</a>
+    </div>
+
+    <!-- POPUP -->
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+        <div class="sheet" id="sheet">
+            <button class="x" id="close" aria-label="Tutup">✕</button>
+            <div class="gal">
+                <div class="vp">
+                    <div class="trk" id="trk"></div>
+                </div>
+                <div class="sc" aria-live="polite">
+                    <h4 id="st"></h4>
+                    <p id="sd"></p>
+                </div>
+                <div class="nav"><button id="prev" aria-label="Gambar sebelumnya">← Prev</button>
+                    <div class="dots" id="dots"></div><button id="next" aria-label="Gambar berikutnya">Next →</button>
+                </div>
+            </div>
+            <div class="info">
+                <h2 id="mt"></h2>
+                <p id="md"></p>
+                <ul id="mf"></ul>
+                <div class="tags" id="mg"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ===== DATA PROJECT: ganti teks, warna (c), dan slide sesukamu ===== */
+        const P = {
+            daily: {
+                n: 'Daily Activity', c: '#b8f34a', d: 'Aplikasi aktivitas harian untuk anak sekolah. Membantu anak mengatur rutinitas, belajar disiplin, dan melihat progresnya dengan cara yang menyenangkan.',
+                f: ['Checklist kegiatan harian', 'Sistem bintang dan hadiah', 'Laporan mingguan untuk orang tua'], g: ['Web App', 'Responsive', 'Dashboard'],
+                s: [['Daftar kegiatan harian', 'Anak mencentang rutinitas pagi sampai malam. Satu ketukan, satu kebiasaan baik.', 'check', [['Rapikan tempat tidur', 1], ['Sarapan sehat', 1], ['Berangkat sekolah', 1], ['Kerjakan PR', 0], ['Membaca 15 menit', 0]], 'Hari ini'],
+                ['Jadwal & pengingat', 'Kalender bulanan menandai hari belajar, ujian, dan kegiatan ekstra.', 'cal', 0, 'Kalender'],
+                ['Bintang & hadiah', 'Setiap kegiatan selesai memberi bintang yang bisa ditukar hadiah kecil.', 'stars', 0, 'Hadiah'],
+                ['Progres mingguan', 'Grafik batang menunjukkan jumlah kegiatan yang selesai tiap hari.', 'bars', [40, 65, 55, 80, 90, 70, 45], 'Progres'],
+                ['Laporan orang tua', 'Ringkasan mingguan untuk dipantau orang tua dan guru.', 'stat', [['Selesai', '86%'], ['Bintang', '42'], ['Beruntun', '6 hari']], 'Laporan']]
+            },
+            noc: {
+                n: 'MikroTik NOC', c: '#22d3ee', d: 'Sistem monitoring yang menghubungkan router MikroTik ke sistemku lewat API. Status perangkat, trafik, dan peringatan jaringan terkumpul di satu dasbor.',
+                f: ['Koneksi router lewat API', 'Grafik trafik real time', 'Alert saat perangkat bermasalah'], g: ['MikroTik', 'RouterOS API', 'Dashboard NOC'],
+                s: [['Topologi perangkat', 'Semua router MikroTik terdaftar dan terlihat dalam satu peta jaringan.', 'nodes', 0, 'Topologi'],
+                ['Terhubung lewat API', 'Data router ditarik berkala lewat API, tanpa buka WinBox satu per satu.', 'flow', ['MikroTik', 'API', 'Server', 'Dasbor NOC', 'GET /rest/system/resource'], 'Koneksi API'],
+                ['Grafik trafik', 'Pemakaian bandwidth tiap interface tampil real time.', 'line', [30, 42, 38, 60, 52, 75, 68, 90, 70], 'Trafik'],
+                ['Daftar interface', 'Status ether, VLAN, dan wlan lengkap dengan trafiknya.', 'table', [['ether1-WAN', '120 Mbps', 1], ['ether2-LAN', '48 Mbps', 1], ['vlan10-Staf', '22 Mbps', 1], ['wlan1', '5 Mbps', 0], ['ether5', 'down', 2]], 'Interface'],
+                ['Alert & notifikasi', 'Interface putus atau CPU tinggi langsung muncul sebagai peringatan.', 'alert', [['CPU 92% di RB-Cabang2', 0], ['ether5 down di RB-Gudang', 2], ['Semua tunnel VPN normal', 1]], 'Alert']]
+            },
+            shop: {
+                n: 'Marketplace Management', c: '#ff5c8a', d: 'Alat bantu untuk seller marketplace: menghitung laba dan memantau paket yang sedang berjalan, dengan data dari API marketplace.',
+                f: ['Hitung laba bersih otomatis', 'Pantau status paket berjalan', 'Sinkron pesanan lewat API'], g: ['Marketplace API', 'Dashboard', 'Laporan laba'],
+                s: [['Kalkulator laba', 'Modal, ongkir, fee, dan diskon dihitung otomatis menjadi laba bersih.', 'stat', [['Omzet', '12,4 jt'], ['Biaya', '8,1 jt'], ['Laba', '4,3 jt']], 'Laba'],
+                ['Monitoring paket', 'Posisi paket tiap pesanan dipantau dari dikemas sampai diterima.', 'steps', ['Dikemas', 'Dikirim', 'Transit', 'Diterima'], 'Paket'],
+                ['Penjualan harian', 'Grafik membantu membaca hari ramai dan hari sepi.', 'bars', [30, 45, 38, 70, 85, 60, 95], 'Penjualan'],
+                ['Margin per produk', 'Produk bermargin tipis langsung kelihatan.', 'table', [['Tas Ransel', '32%', 1], ['Botol Minum', '18%', 0], ['Case HP', '41%', 1], ['Kaos Polos', '9%', 2], ['Topi', '27%', 1]], 'Margin'],
+                ['Sinkron lewat API', 'Data pesanan ditarik otomatis dari toko, tanpa input manual.', 'flow', ['Marketplace', 'API', 'Server', 'Dasbor', 'GET /orders?status=shipped'], 'Sinkron']]
+            }
+        };
+
+        /* ===== GAMBAR ILUSTRASI (dibuat dari SVG, tanpa file gambar) ===== */
+        const T = (x, y, s, t, f = '#eaf4ff', w = 500, a = 'start') => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" font-weight="${w}" text-anchor="${a}" font-family="JetBrains Mono,monospace">${t}</text>`;
+        const R = (x, y, w, h, f, r = 6, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`;
+        const frame = (c, b, t) => `<svg viewBox="0 0 400 250" role="img" aria-label="${t}">${R(0, 0, 400, 250, '#0b1426', 0)}${R(0, 0, 400, 28, '#13233f', 0)}<circle cx="16" cy="14" r="4" fill="#ff5c8a"/><circle cx="30" cy="14" r="4" fill="#ffd23f"/><circle cx="44" cy="14" r="4" fill="${c}"/>${T(200, 18, 10, t, '#93a8c9', 700, 'middle')}${b}</svg>`;
+        const D = ['#b8f34a', '#ffd23f', '#ff5c8a'];
+        const V = {
+            check: (c, a) => a.map((x, i) => R(24, 42 + i * 40, 352, 32, '#13233f', 8) + R(34, 50 + i * 40, 16, 16, x[1] ? c : 'none', 4, `stroke="${c}" stroke-width="2"`) + T(62, 63 + i * 40, 12, x[0], x[1] ? '#93a8c9' : '#eaf4ff')).join(''),
+            cal: c => { let s = ''; 'SSRKJSM'.split('').forEach((d, i) => s += T(46 + i * 50, 50, 10, d, '#93a8c9', 700, 'middle')); for (let i = 0; i < 28; i++) { const x = 24 + i % 7 * 50, y = 58 + (i / 7 | 0) * 46, on = [1, 4, 9, 12, 16, 19, 23].includes(i); s += R(x, y, 44, 40, on ? c : '#13233f', 8) + T(x + 22, y + 25, 11, i + 1, on ? '#06101f' : '#93a8c9', 700, 'middle') } return s },
+            stars: c => [0, 1, 2, 3, 4].map(i => T(60 + i * 70, 110, 48, '★', i < 4 ? c : '#1f3358', 400, 'middle')).join('') + R(90, 140, 220, 64, c, 18) + T(200, 166, 12, 'Hadiah terbuka!', '#06101f', 700, 'middle') + T(200, 188, 12, '30 menit bermain', '#06101f', 500, 'middle'),
+            bars: (c, a) => [40, 80, 120, 160].map(y => `<line x1="24" x2="376" y1="${210 - y}" y2="${210 - y}" stroke="#1f3358"/>`).join('') + a.map((v, i) => R(36 + i * (332 / a.length), 210 - v * 1.6, Math.min(36, 332 / a.length - 12), v * 1.6, i == a.length - 2 ? D[2] : c, 6)).join(''),
+            line: (c, a) => { const p = a.map((v, i) => `${30 + i * 340 / (a.length - 1)},${210 - v * 1.6}`); return [50, 90, 130, 170].map(y => `<line x1="24" x2="376" y1="${y}" y2="${y}" stroke="#1f3358"/>`).join('') + `<polygon points="30,210 ${p.join(' ')} 370,210" fill="${c}" opacity=".18"/><polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/>` + p.map(q => `<circle cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="5" fill="#0b1426" stroke="${c}" stroke-width="3"/>`).join('') },
+            stat: (c, a) => a.map((x, i) => R(24 + i * 124, 48, 112, 76, '#13233f', 12, i == 2 ? `stroke="${c}" stroke-width="2"` : '') + T(80 + i * 124, 74, 11, x[0], '#93a8c9', 500, 'middle') + T(80 + i * 124, 108, 22, x[1], i == 2 ? c : '#eaf4ff', 700, 'middle')).join('') + [60, 90, 45, 110, 80, 130, 100].map((v, i) => R(36 + i * 48, 208 - v, 32, v, c, 5, `opacity="${.4 + i * .09}"`)).join(''),
+            nodes: c => { const n = [[60, 75], [200, 60], [340, 75], [80, 195], [320, 195]]; return n.map(q => `<line x1="200" y1="130" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="2" stroke-dasharray="5 5"/>`).join('') + n.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="18" fill="#13233f" stroke="${i == 4 ? D[2] : c}" stroke-width="3"/>` + T(q[0], q[1] + 4, 9, 'RB-' + (i + 1), '#eaf4ff', 700, 'middle')).join('') + `<circle cx="200" cy="130" r="28" fill="${c}"/>` + T(200, 134, 12, 'NOC', '#06101f', 700, 'middle') },
+            flow: (c, a) => a.slice(0, 4).map((x, i) => R(14 + i * 98, 70, 82, 56, i == 2 ? c : '#13233f', 12, `stroke="${c}" stroke-width="2"`) + T(55 + i * 98, 103, 10, x, i == 2 ? '#06101f' : '#eaf4ff', 700, 'middle') + (i < 3 ? T(100 + i * 98, 102, 18, '→', c, 700, 'middle') : '')).join('') + R(24, 160, 352, 60, '#050b18', 10) + T(38, 184, 11, '$ ' + a[4], D[0]) + T(38, 204, 11, '200 OK · {"status":"running"}', '#93a8c9'),
+            table: (c, a) => R(24, 40, 352, 24, '#13233f', 6) + T(36, 56, 10, 'NAMA', '#93a8c9', 700) + T(250, 56, 10, 'NILAI', '#93a8c9', 700) + a.map((x, i) => R(24, 70 + i * 34, 352, 30, i % 2 ? '#0f1b33' : '#101f3a', 6) + T(36, 90 + i * 34, 12, x[0]) + T(250, 90 + i * 34, 12, x[1], '#93a8c9') + `<circle cx="356" cy="${85 + i * 34}" r="6" fill="${[D[1], c, D[2]][x[2] == 1 ? 1 : x[2] == 0 ? 0 : 2]}"/>`).join(''),
+            steps: (c, a) => `<line x1="40" x2="360" y1="110" y2="110" stroke="#1f3358" stroke-width="5"/><line x1="40" x2="254" y1="110" y2="110" stroke="${c}" stroke-width="5"/>` + a.map((x, i) => `<circle cx="${40 + i * 107}" cy="110" r="${i == 2 ? 15 : 11}" fill="${i < 3 ? c : '#0b1426'}" stroke="${c}" stroke-width="3"/>` + T(40 + i * 107, 148, 11, x, i < 3 ? '#eaf4ff' : '#93a8c9', 700, 'middle')).join('') + R(100, 176, 200, 40, '#13233f', 10) + T(200, 201, 12, 'Paket #A-2041 · Transit', '#eaf4ff', 700, 'middle'),
+            alert: (c, a) => a.map((x, i) => { const k = [D[1], c, D[2]][x[1] == 1 ? 1 : x[1] == 0 ? 0 : 2]; return R(24, 46 + i * 58, 352, 48, '#13233f', 12, `stroke="${k}" stroke-width="2"`) + `<circle cx="52" cy="${70 + i * 58}" r="9" fill="${k}"/>` + T(72, 75 + i * 58, 12, x[0]) }).join('')
+        };
+
+        /* ===== POPUP + SLIDER ===== */
+        const $ = id => document.getElementById(id), modal = $('modal'), sheet = $('sheet'); let cur = 0, last = null, key = null;
+        function open(k, el) {
+            key = k; const p = P[k]; last = el; cur = 0; sheet.style.setProperty('--ac', p.c);
+            $('mt').textContent = p.n; $('md').textContent = p.d; $('mf').innerHTML = p.f.map(x => `<li>${x}</li>`).join(''); $('mg').innerHTML = p.g.map(x => `<span>${x}</span>`).join('');
+            $('trk').innerHTML = p.s.map(s => `<div class="sl">${frame(p.c, V[s[2]](p.c, s[3]), s[4])}</div>`).join('');
+            $('dots').innerHTML = p.s.map((_, i) => `<i data-i="${i}"></i>`).join(''); go(0); modal.classList.add('on'); $('close').focus()
+        }
+        function go(i) {
+            const n = P[key].s.length; cur = (i + n) % n; $('trk').style.transform = `translateX(-${cur * 100}%)`;
+            [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j == cur)); const s = P[key].s[cur]; $('st').textContent = `${cur + 1}/${n} · ${s[0]}`; $('sd').textContent = s[1]
+        }
+        function shut() { modal.classList.remove('on'); last && last.focus() }
+        $('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('close').onclick = shut;
+        $('dots').onclick = e => e.target.dataset.i && go(+e.target.dataset.i);
+        modal.onclick = e => { if (e.target === modal) shut() };
+        addEventListener('keydown', e => { if (!modal.classList.contains('on')) return; if (e.key === 'Escape') shut(); if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1) });
+        let sx = null; const vp = document.querySelector('.vp');
+        vp.addEventListener('pointerdown', e => sx = e.clientX); vp.addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 40) go(cur + (e.clientX < sx ? 1 : -1)); sx = null });
+
+        /* ===== PAPAN: kertas bisa digeser, tali ikut bergerak, lampu sorot ikut kursor ===== */
+        const board = $('board'), notes = [...document.querySelectorAll('.note')], S = $('strings'), title = $('title');
+        const col = { daily: '#b8f34a', noc: '#22d3ee', shop: '#ff5c8a' }, anchor = [[.12, .55], [.88, .55], [.5, 1]];
+        function strings() {
+            const b = board.getBoundingClientRect(), t = title.getBoundingClientRect();
+            S.innerHTML = notes.map((n, i) => {
+                const r = n.getBoundingClientRect(), x1 = r.left + r.width / 2 - b.left, y1 = r.top - b.top + (n.classList.contains('drag') ? -2 : 0) + 12 * 0,
+                x2 = t.left - b.left + t.width * anchor[i][0], y2 = t.top - b.top + t.height * anchor[i][1], mx = (x1 + x2) / 2, my = Math.max(y1, y2) + 50;
+                return `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" stroke="${col[n.dataset.p]}"/><circle cx="${x2}" cy="${y2}" r="6" fill="${col[n.dataset.p]}"/>`
+            }).join('')
+        }
+        let dr = null;
+        notes.forEach(n => {
+            n.onpointerdown = e => { dr = { n, sx: e.clientX, sy: e.clientY, ox: n.offsetLeft, oy: n.offsetTop, m: 0 }; n.setPointerCapture(e.pointerId) };
+            n.onpointermove = e => {
+                if (!dr || dr.n !== n) return; const dx = e.clientX - dr.sx, dy = e.clientY - dr.sy; if (!dr.m && Math.hypot(dx, dy) > 6) { dr.m = 1; n.classList.add('drag') }
+                if (dr.m) { n.style.left = Math.max(0, Math.min(board.clientWidth - n.offsetWidth, dr.ox + dx)) + 'px'; n.style.top = Math.max(0, Math.min(board.clientHeight - n.offsetHeight, dr.oy + dy)) + 'px'; strings() }
+            };
+            n.onpointerup = () => { if (dr && !dr.m) open(n.dataset.p, n); dr = null; n.classList.remove('drag'); strings() };
+            n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(n.dataset.p, n) } };
+        });
+        board.addEventListener('pointermove', e => { board.style.setProperty('--lx', (e.clientX - board.getBoundingClientRect().left) + 'px') });
+        addEventListener('resize', strings); document.fonts && document.fonts.ready.then(strings); strings(); setTimeout(strings, 300);
+    </script>
+</body>
+
+</html>
