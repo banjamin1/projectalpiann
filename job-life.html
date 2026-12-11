@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>THE LAST PROMISE — 2D Action Adventure</title>
+<title>THE LAST PROMISE — Ultimate Combat Edition</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   html, body {
@@ -26,13 +26,13 @@
   .overlay-modal {
     position: absolute; inset: 0;
     display: none; align-items: center; justify-content: center;
-    background: rgba(5, 7, 12, 0.84);
+    background: rgba(5, 7, 12, 0.85);
     backdrop-filter: blur(4px);
     z-index: 20;
   }
   .overlay-modal.active { display: flex; }
   .panel {
-    width: min(1040px, 94vw);
+    width: min(1080px, 94vw);
     max-height: 90vh;
     overflow-y: auto;
     background: linear-gradient(160deg, #171a26 0%, #0e1018 100%);
@@ -47,15 +47,15 @@
     padding-bottom: 12px; margin-bottom: 16px;
   }
   .panel-title {
-    font-size: 24px; font-weight: 800; letter-spacing: 2px;
+    font-size: 23px; font-weight: 800; letter-spacing: 2px;
     color: #f3c874; text-transform: uppercase;
   }
   .btn {
     background: linear-gradient(180deg, #8c5a22 0%, #5c3711 100%);
     border: 1px solid #d4a857;
-    color: #fff3dc; padding: 9px 16px; border-radius: 6px;
-    font-weight: 700; cursor: pointer; font-size: 13px;
-    letter-spacing: 0.6px; transition: transform 0.1s, filter 0.15s;
+    color: #fff3dc; padding: 8px 13px; border-radius: 6px;
+    font-weight: 700; cursor: pointer; font-size: 12px;
+    letter-spacing: 0.5px; transition: transform 0.1s, filter 0.15s;
   }
   .btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
   .btn:active { transform: translateY(1px); }
@@ -63,6 +63,10 @@
   .btn-secondary {
     background: linear-gradient(180deg, #2a3145 0%, #1a1f2d 100%);
     border-color: #637094;
+  }
+  .btn-active-slot {
+    background: linear-gradient(180deg, #225c39 0%, #143b24 100%);
+    border-color: #62e396;
   }
   .btn-danger {
     background: linear-gradient(180deg, #7d2121 0%, #4d1212 100%);
@@ -77,7 +81,7 @@
     background: #6c461a; border-color: #e6b865; color: #fff4dd;
   }
   .grid-cards {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 12px;
   }
   .card {
@@ -90,12 +94,13 @@
   .card p { color: #c4cad8; font-size: 12px; line-height: 1.45; }
   .badge {
     display: inline-block; padding: 2px 7px; border-radius: 4px;
-    font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
   }
   .b-done { background: #1c4a2e; color: #7ef2a6; border: 1px solid #3da365; }
   .b-prog { background: #4f3d16; color: #ffd97d; border: 1px solid #b88b2e; }
   .b-none { background: #262b3b; color: #96a0bd; border: 1px solid #48526e; }
   .b-boss { background: #59181c; color: #ff9c9c; border: 1px solid #c94444; }
+  .b-elem { background: #1c2c4a; color: #9cd4ff; border: 1px solid #4d80c9; }
   .stat-row {
     display: flex; justify-content: space-between; align-items: center;
     padding: 9px 12px; border-radius: 6px;
@@ -121,14 +126,20 @@
     background: rgba(0,0,0,0.35); padding: 8px 12px; border-radius: 6px;
     margin-bottom: 14px; font-size: 13px; color: #e8decb;
   }
+  .slot-banner {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-bottom: 14px; padding: 10px;
+    background: rgba(212,168,87,0.08); border: 1px solid rgba(212,168,87,0.35); border-radius: 8px;
+  }
+  .slot-box {
+    background: #111520; border: 1px solid #485370; border-radius: 6px; padding: 8px 10px;
+  }
   .hint-small { font-size: 12px; color: #9ca5bd; }
 </style>
 </head>
 <body>
 <div id="game-wrap">
   <canvas id="gameCanvas" width="1280" height="720"></canvas>
-
-  <!-- CAMPAIGN / SHOP / UPGRADE MODAL -->
   <div id="modalOverlay" class="overlay-modal">
     <div class="panel" id="modalPanel"></div>
   </div>
@@ -155,7 +166,7 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
-      this.bgmMode = 'none'; // 'story','combat','boss','none'
+      this.bgmMode = 'none';
       this.bgmTimer = null;
       this.step = 0;
     }
@@ -208,28 +219,46 @@
       src.start(now);
     }
     sfxAttack(heavy = false) {
-      this.noise(heavy ? 0.18 : 0.09, heavy ? 0.16 : 0.09, heavy ? 700 : 1500);
-      this.tone(heavy ? 180 : 280, heavy ? 0.14 : 0.08, 'sawtooth', 0.07, 80);
+      this.noise(heavy ? 0.18 : 0.09, heavy ? 0.16 : 0.09, heavy ? 700 : 1600);
+      this.tone(heavy ? 185 : 300, heavy ? 0.15 : 0.08, 'sawtooth', 0.075, 75);
     }
     sfxHit(crit = false) {
-      this.noise(0.11, crit ? 0.22 : 0.14, 1200);
-      this.tone(crit ? 220 : 140, 0.12, 'square', crit ? 0.14 : 0.09, 45);
+      this.noise(0.12, crit ? 0.24 : 0.15, 1300);
+      this.tone(crit ? 240 : 145, 0.13, 'square', crit ? 0.15 : 0.09, 42);
     }
-    sfxDodge() { this.noise(0.1, 0.08, 2200); this.tone(360, 0.08, 'sine', 0.06, 170); }
-    sfxSkill(n) {
-      if (n === 1) { this.tone(190, 0.28, 'sawtooth', 0.14, 65); this.noise(0.22, 0.16, 1400); }
-      if (n === 2) { this.tone(300, 0.35, 'triangle', 0.12, 520); this.noise(0.35, 0.15, 1900); }
-      if (n === 3) {
+    sfxDodge() { this.noise(0.1, 0.08, 2400); this.tone(390, 0.08, 'sine', 0.06, 180); }
+    sfxClashStart() {
+      this.tone(150, 0.5, 'sawtooth', 0.16, 480);
+      this.noise(0.4, 0.18, 1600);
+    }
+    sfxClashWin() {
+      this.tone(120, 0.6, 'sawtooth', 0.18, 45);
+      this.tone(520, 0.45, 'triangle', 0.14, 880);
+      this.noise(0.55, 0.22, 1100);
+    }
+    sfxSkill(elem = 'energy', isUlt = false) {
+      if (isUlt) {
         this.tone(110, 0.65, 'sawtooth', 0.17, 45);
         setTimeout(() => this.tone(440, 0.45, 'triangle', 0.14, 220), 120);
         this.noise(0.55, 0.2, 950);
+      } else if (elem === 'lightning') {
+        this.tone(680, 0.22, 'sawtooth', 0.12, 220);
+        this.noise(0.18, 0.15, 2800);
+      } else if (elem === 'fire') {
+        this.tone(180, 0.32, 'sawtooth', 0.13, 75);
+        this.noise(0.32, 0.16, 750);
+      } else if (elem === 'water') {
+        this.tone(260, 0.3, 'sine', 0.12, 420);
+        this.noise(0.28, 0.13, 1400);
+      } else {
+        this.tone(240, 0.28, 'triangle', 0.13, 110);
+        this.noise(0.22, 0.15, 1300);
       }
     }
     sfxEnemyHurt() { this.tone(130, 0.09, 'sawtooth', 0.07, 70); }
     sfxPickup() { this.tone(520, 0.09, 'sine', 0.1, 780); }
     sfxVictory() {
-      const notes = [392, 493.88, 587.33, 783.99];
-      notes.forEach((f, i) => setTimeout(() => this.tone(f, 0.28, 'triangle', 0.11), i * 110));
+      [392, 493.88, 587.33, 783.99].forEach((f, i) => setTimeout(() => this.tone(f, 0.28, 'triangle', 0.11), i * 110));
     }
     setBGM(mode) {
       if (this.bgmMode === mode) return;
@@ -237,7 +266,7 @@
       if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
       this.step = 0;
       if (mode === 'none') return;
-      const tempo = mode === 'boss' ? 230 : mode === 'combat' ? 320 : 520;
+      const tempo = mode === 'boss' ? 225 : mode === 'combat' ? 310 : 520;
       const scales = {
         story: [220, 261.63, 293.66, 329.63, 392, 329.63, 293.66, 246.94],
         combat: [146.83, 174.61, 196, 220, 174.61, 220, 261.63, 196],
@@ -247,10 +276,10 @@
         if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
         const seq = scales[this.bgmMode] || scales.story;
         const note = seq[this.step % seq.length];
-        const vol = this.bgmMode === 'boss' ? 0.055 : 0.038;
+        const vol = this.bgmMode === 'boss' ? 0.055 : 0.036;
         this.tone(note, tempo / 1100, this.bgmMode === 'boss' ? 'sawtooth' : 'triangle', vol);
         if (this.bgmMode !== 'story' && this.step % 2 === 0) {
-          this.tone(note * 0.5, 0.14, 'sine', 0.045, note * 0.42);
+          this.tone(note * 0.5, 0.14, 'sine', 0.042, note * 0.42);
         }
         this.step++;
       }, tempo);
@@ -259,7 +288,7 @@
   const sfx = new SoundEngine();
 
   // =========================================================
-  // 2. STATIC GAME DATA (WORLDS, 30 LEVELS, SHOP, SKILLS)
+  // 2. STATIC DATA: WORLDS, 30 LEVELS, SHOP & CUSTOMIZABLE JUTSU LIBRARY
   // =========================================================
   const WORLDS = [
     {
@@ -295,15 +324,10 @@
   ];
 
   const LEVEL_NAMES = [
-    // W1
     'Burning Outskirts', 'Ashen Crossroads', 'Broken Mill', 'Village Square', 'Ragar’s Watchtower',
-    // W2
     'Glacier Trail', 'Avalanche Pass', 'Frozen Cavern', 'Icebound Bridge', 'Frost Brute’s Peak',
-    // W3
     'Dead Marsh', 'Whispering Ruins', 'Cursed Gate', 'Shadow Altar', 'Abyssal Keep',
-    // W4
     'Obsidian Road', 'Magma Foundry', 'Crimson Rampart', 'Citadel Courtyard', 'Draven’s Throne',
-    // W5
     'Outer Bastion', 'Hall of Banners', 'Silver Dungeon', 'Bloodied Colonnade', 'Executioner’s Yard',
     'Tower of Chains', 'Royal Armory', 'Shattered Cathedral', 'Sanctum Ascent', 'Throne of Varkhan'
   ];
@@ -317,56 +341,148 @@
   ];
 
   const ENV_WEAPON_TYPES = {
-    kayu:   { name: 'Balok Kayu',   dmg: 18, dur: 6, throwable: false, color: '#9c6b3b', reach: 78 },
-    pisau:  { name: 'Pisau Lempar', dmg: 22, dur: 4, throwable: true,  color: '#cdd8e6', reach: 58 },
-    botol:  { name: 'Botol Kaca',   dmg: 20, dur: 2, throwable: true,  color: '#5ec98f', reach: 56 },
-    tong:   { name: 'Tong Besi',    dmg: 28, dur: 4, throwable: false, color: '#7b8796', reach: 82 },
-    peti:   { name: 'Peti Kayu',    dmg: 24, dur: 3, throwable: false, color: '#b5834c', reach: 80 },
-    blade:  { name: 'Pedang Musuh', dmg: 26, dur: 7, throwable: false, color: '#dbe4f0', reach: 86 }
+    kayu:   { name: 'Balok Kayu',   dmg: 18, dur: 6, throwable: false, color: '#9c6b3b', reach: 82 },
+    pisau:  { name: 'Pisau Lempar', dmg: 22, dur: 4, throwable: true,  color: '#cdd8e6', reach: 62 },
+    botol:  { name: 'Botol Kaca',   dmg: 20, dur: 2, throwable: true,  color: '#5ec98f', reach: 60 },
+    tong:   { name: 'Tong Besi',    dmg: 28, dur: 4, throwable: false, color: '#7b8796', reach: 86 },
+    peti:   { name: 'Peti Kayu',    dmg: 24, dur: 3, throwable: false, color: '#b5834c', reach: 84 },
+    blade:  { name: 'Pedang Musuh', dmg: 26, dur: 7, throwable: false, color: '#dbe4f0', reach: 90 }
   };
 
   const SHOP_WEAPONS = [
-    { id: 'steel_blade',   name: 'Steel Shortblade', atk: 6,  cost: 0,    matCost: 0,  desc: 'Pedang baja andalan Arka sejak masa prajurit.' },
-    { id: 'blood_edge',    name: 'Crimson Saber',    atk: 14, cost: 240,  matCost: 2,  desc: 'Pedang lengkung bermata tajam dengan serangan cepat.' },
-    { id: 'frost_cleaver', name: 'Glacier Greatsword',atk: 24, cost: 520,  matCost: 5,  desc: 'Bilah es berat yang menghancurkan pertahanan lawan.' },
-    { id: 'shadow_katana', name: 'Eclipse Blade',    atk: 36, cost: 920,  matCost: 9,  desc: 'Pedang gelap mematikan dengan daya tebas tinggi.' },
+    { id: 'steel_blade',   name: 'Steel Shortblade',    atk: 6,  cost: 0,    matCost: 0,  desc: 'Pedang baja andalan Arka sejak masa prajurit.' },
+    { id: 'blood_edge',    name: 'Crimson Saber',       atk: 14, cost: 240,  matCost: 2,  desc: 'Pedang lengkung bermata tajam dengan serangan cepat.' },
+    { id: 'frost_cleaver', name: 'Glacier Greatsword',  atk: 24, cost: 520,  matCost: 5,  desc: 'Bilah es berat yang menghancurkan pertahanan lawan.' },
+    { id: 'shadow_katana', name: 'Eclipse Blade',       atk: 36, cost: 920,  matCost: 9,  desc: 'Pedang gelap mematikan dengan daya tebas tinggi.' },
     { id: 'sun_vow',       name: 'Vowbreaker Sunblade', atk: 52, cost: 1600, matCost: 14, desc: 'Pedang legendaris tempaan api suci.' }
   ];
 
   const SHOP_ARMORS = [
-    { id: 'traveler', name: 'Traveler Tunic',   def: 2,  hp: 0,   cost: 0,    matCost: 0,  tint: '#485a78', desc: 'Pakaian tempur ringan standar.' },
-    { id: 'iron_mail',name: 'Iron Vanguard',    def: 7,  hp: 35,  cost: 220,  matCost: 2,  tint: '#788499', desc: 'Zirah besi penahan tebasan prajurit bayaran.' },
-    { id: 'frost_plate',name:'Glacial Plate',   def: 14, hp: 80,  cost: 500,  matCost: 5,  tint: '#4b86a8', desc: 'Pelindung gunung es yang tangguh.' },
-    { id: 'dragon_ward',name:'Dragonfire Guard',def: 22, hp: 140, cost: 980,  matCost: 10, tint: '#8f3028', desc: 'Zirah baja vulkanik tahan serangan berat.' },
-    { id: 'royal_oath',name:'Aegis of Promise', def: 32, hp: 220, cost: 1650, matCost: 15, tint: '#a68232', desc: 'Zirah agung dengan ketahanan tertinggi.' }
+    { id: 'traveler',    name: 'Traveler Tunic',   def: 2,  hp: 0,   cost: 0,    matCost: 0,  tint: '#485a78', desc: 'Pakaian tempur ringan standar.' },
+    { id: 'iron_mail',   name: 'Iron Vanguard',    def: 7,  hp: 35,  cost: 220,  matCost: 2,  tint: '#788499', desc: 'Zirah besi penahan tebasan prajurit bayaran.' },
+    { id: 'frost_plate', name: 'Glacial Plate',    def: 14, hp: 80,  cost: 500,  matCost: 5,  tint: '#4b86a8', desc: 'Pelindung gunung es yang tangguh.' },
+    { id: 'dragon_ward', name: 'Dragonfire Guard', def: 22, hp: 140, cost: 980,  matCost: 10, tint: '#8f3028', desc: 'Zirah baja vulkanik tahan serangan berat.' },
+    { id: 'royal_oath',  name: 'Aegis of Promise', def: 32, hp: 220, cost: 1650, matCost: 15, tint: '#a68232', desc: 'Zirah agung dengan ketahanan tertinggi.' }
   ];
 
-  const SKILL_TREES = {
+  // Elemental advantage map: water > fire > wind > lightning > water
+  const ELEM_BEATS = {
+    water: 'fire',
+    fire: 'wind',
+    wind: 'lightning',
+    lightning: 'water'
+  };
+
+  // Full 10-skill customizable catalog (preserves original 3 + adds 7 Naruto-style jutsus)
+  const SKILL_CATALOG = {
     rage: {
-      name: 'Rage Strike [U]',
-      costEnergy: 25,
+      id: 'rage', name: 'Rage Strike', short: 'Rage',
+      element: 'energy', iClass: 'clash', kind: 'dash_slash',
+      costEnergy: 25, buyGold: 0, buyMat: 0, color: '#ff5c38',
+      desc: 'Tebasan brutal jarak dekat dengan gelombang kejut. Bisa memicu Clash melawan jurus seimbang.',
       tiers: [
-        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.1, cd: 2.0, desc: 'Tebasan kuat satu target.' },
-        { lvl: 2, gold: 180, mat: 2, label: 'Tier II: Brutal Impact', dmgMult: 2.65, cd: 1.6, desc: 'Damage meningkat & animasi lebih cepat.' },
-        { lvl: 3, gold: 420, mat: 5, label: 'Tier III: Earthbreaker', dmgMult: 3.3, cd: 1.3, desc: 'Gelombang kejut menembus guard musuh.' }
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.15, cd: 2.0, desc: 'Tebasan kuat satu target.' },
+        { lvl: 2, gold: 180, mat: 2, label: 'Tier II: Brutal Impact', dmgMult: 2.7, cd: 1.6, desc: 'Damage meningkat & animasi lebih cepat.' },
+        { lvl: 3, gold: 420, mat: 5, label: 'Tier III: Earthbreaker', dmgMult: 3.35, cd: 1.3, desc: 'Menembus guard musuh & meretakkan tanah.' }
       ]
     },
     whirl: {
-      name: 'Whirlwind [I]',
-      costEnergy: 45,
+      id: 'whirl', name: 'Whirlwind', short: 'Whirl',
+      element: 'wind', iClass: 'counter', kind: 'spin_aoe',
+      costEnergy: 42, buyGold: 0, buyMat: 0, color: '#78e3ff',
+      desc: 'Putaran angin kencang multi-hit. Counter Skill: menangkis proyektil & membatalkan jurus Petir.',
       tiers: [
-        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 0.9, hits: 3, radius: 125, cd: 4.0, desc: 'Putaran pedang mengenai musuh sekitar.' },
-        { lvl: 2, gold: 240, mat: 3, label: 'Tier II: Cyclone Edge', dmgMult: 1.1, hits: 4, radius: 155, cd: 3.4, desc: 'Radius lebih luas & jumlah hit bertambah.' },
-        { lvl: 3, gold: 560, mat: 6, label: 'Tier III: Tempest Fury', dmgMult: 1.35, hits: 5, radius: 185, cd: 2.9, desc: 'Pusaran badai dengan tarikan dan damage masif.' }
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 0.95, hits: 3, radius: 132, cd: 3.8, desc: 'Putaran pedang mengenai banyak musuh.' },
+        { lvl: 2, gold: 240, mat: 3, label: 'Tier II: Cyclone Edge', dmgMult: 1.15, hits: 4, radius: 162, cd: 3.3, desc: 'Radius lebih luas & jumlah hit bertambah.' },
+        { lvl: 3, gold: 560, mat: 6, label: 'Tier III: Tempest Fury', dmgMult: 1.4, hits: 5, radius: 192, cd: 2.8, desc: 'Badai angin kuat dengan knockback besar.' }
       ]
     },
     wrath: {
-      name: 'Final Wrath [O]',
-      costEnergy: 80,
+      id: 'wrath', name: 'Final Wrath', short: 'Wrath',
+      element: 'energy', iClass: 'ultimate', kind: 'ultimate',
+      costEnergy: 80, buyGold: 0, buyMat: 0, color: '#ff3b3b',
+      desc: 'ULTIMATE SKILL: Ledakan energi merah raksasa dengan zoom kamera. Memicu Ultimate Clash melawan Ultimate Boss!',
       tiers: [
-        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 4.2, range: 260, cd: 7.5, desc: 'Jurus pamungkas sinematik.' },
-        { lvl: 2, gold: 350, mat: 4, label: 'Tier II: Crimson Judgment', dmgMult: 5.2, range: 320, cd: 6.5, desc: 'Jangkauan pilar energi lebih luas.' },
-        { lvl: 3, gold: 800, mat: 8, label: 'Tier III: Eternal Vow', dmgMult: 6.6, range: 390, cd: 5.5, desc: 'Ledakan dahsyat seluruh arena sekitar.' }
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 4.3, range: 280, cd: 7.5, desc: 'Jurus pamungkas sinematik.' },
+        { lvl: 2, gold: 350, mat: 4, label: 'Tier II: Crimson Judgment', dmgMult: 5.3, range: 340, cd: 6.5, desc: 'Jangkauan pilar energi lebih luas.' },
+        { lvl: 3, gold: 800, mat: 8, label: 'Tier III: Eternal Vow', dmgMult: 6.7, range: 410, cd: 5.5, desc: 'Ledakan dahsyat seluruh arena sekitar.' }
+      ]
+    },
+    fireball: {
+      id: 'fireball', name: 'Crimson Fireball', short: 'Fireball',
+      element: 'fire', iClass: 'clash', kind: 'projectile',
+      costEnergy: 28, buyGold: 160, buyMat: 1, color: '#ff7029',
+      desc: 'Jurus Api: Bola api naga meledak saat mengenai target. Unggul atas Angin, lemah terhadap Air. Memicu Clash!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.2, cd: 2.4, radius: 34, desc: 'Bola api berdaya ledak area.' },
+        { lvl: 2, gold: 210, mat: 2, label: 'Tier II: Great Flame', dmgMult: 2.8, cd: 2.0, radius: 44, desc: 'Ledakan api lebih besar & membakar lawan.' },
+        { lvl: 3, gold: 480, mat: 5, label: 'Tier III: Dragon Inferno', dmgMult: 3.5, cd: 1.7, radius: 56, desc: 'Kobaran api raksasa berdaya hancur tinggi.' }
+      ]
+    },
+    water_dragon: {
+      id: 'water_dragon', name: 'Tidal Dragon Surge', short: 'Tidal',
+      element: 'water', iClass: 'clash', kind: 'projectile',
+      costEnergy: 32, buyGold: 220, buyMat: 2, color: '#33b5ff',
+      desc: 'Jurus Air: Gelombang naga air menerjang arena. Memadamkan & membalikkan Jurus Api, bisa Clash!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.35, cd: 2.7, radius: 36, desc: 'Gelombang air deras mendorong musuh jauh.' },
+        { lvl: 2, gold: 240, mat: 3, label: 'Tier II: Ocean Roar', dmgMult: 2.95, cd: 2.3, radius: 46, desc: 'Arus lebih lebar & knockback brutal.' },
+        { lvl: 3, gold: 520, mat: 5, label: 'Tier III: Abyssal Dragon', dmgMult: 3.65, cd: 1.9, radius: 56, desc: 'Naga air raksasa menembus barisan.' }
+      ]
+    },
+    lightning_blade: {
+      id: 'lightning_blade', name: 'Raikiri Dash', short: 'Raikiri',
+      element: 'lightning', iClass: 'counter', kind: 'blitz_dash',
+      costEnergy: 35, buyGold: 280, buyMat: 2, color: '#6ef3ff',
+      desc: 'Jurus Petir (Counter Skill): Melesat secepat kilat menembus lawan. Memotong jurus biasa & unggul atas Air!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.5, cd: 2.8, dashDist: 280, desc: 'Tusukan petir super cepat.' },
+        { lvl: 2, gold: 280, mat: 3, label: 'Tier II: Flash Fang', dmgMult: 3.15, cd: 2.3, dashDist: 330, desc: 'Jarak kilat lebih jauh & stun lebih lama.' },
+        { lvl: 3, gold: 580, mat: 6, label: 'Tier III: Thunder God', dmgMult: 3.9, cd: 1.9, dashDist: 390, desc: 'Sambaran petir ganda membelah arena.' }
+      ]
+    },
+    wind_vacuum: {
+      id: 'wind_vacuum', name: 'Gale Rasen-Burst', short: 'Rasen',
+      element: 'wind', iClass: 'clash', kind: 'projectile',
+      costEnergy: 30, buyGold: 260, buyMat: 2, color: '#94ffbe',
+      desc: 'Jurus Angin: Bola angin berputar berkecepatan tinggi. Unggul atas Petir, memicu Clash!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.3, cd: 2.4, radius: 32, desc: 'Bola angin menyayat musuh bertubi-tubi.' },
+        { lvl: 2, gold: 260, mat: 3, label: 'Tier II: Spiral Gale', dmgMult: 2.9, cd: 2.0, radius: 42, desc: 'Putaran lebih padat & melempar musuh ke atas.' },
+        { lvl: 3, gold: 540, mat: 5, label: 'Tier III: Rasen Hurricane', dmgMult: 3.6, cd: 1.7, radius: 52, desc: 'Ledakan angin masif di ujung lintasan.' }
+      ]
+    },
+    shadow_flurry: {
+      id: 'shadow_flurry', name: 'Phantom Shadow Rush', short: 'Phantom',
+      element: 'swift', iClass: 'uncounterable', kind: 'flurry',
+      costEnergy: 38, buyGold: 380, buyMat: 3, color: '#c47dff',
+      desc: 'UNCOUNTERABLE: Kombo bayangan 5 hantaman secepat kilat. Tidak bisa di-counter jurus biasa!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 0.65, hits: 5, cd: 3.6, desc: '5 serangan cepat beruntun.' },
+        { lvl: 2, gold: 320, mat: 4, label: 'Tier II: Mirage Blitz', dmgMult: 0.8, hits: 6, cd: 3.1, desc: '6 hantaman dengan pelambung akhir.' },
+        { lvl: 3, gold: 660, mat: 7, label: 'Tier III: Omni Shadow', dmgMult: 0.98, hits: 7, cd: 2.6, desc: '7 tebasan bayangan mematikan.' }
+      ]
+    },
+    earth_breaker: {
+      id: 'earth_breaker', name: 'Titan Ground Shatter', short: 'Titan',
+      element: 'earth', iClass: 'uncounterable', kind: 'ground_slam',
+      costEnergy: 42, buyGold: 420, buyMat: 4, color: '#e6a249',
+      desc: 'UNCOUNTERABLE: Hantaman keras meretakkan lantai arena & melambungkan musuh tinggi ke udara!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 2.8, radius: 170, cd: 4.0, desc: 'Gelombang retak tanah radius sedang.' },
+        { lvl: 2, gold: 340, mat: 4, label: 'Tier II: Quake Fist', dmgMult: 3.45, radius: 220, cd: 3.4, desc: 'Melambungkan musuh lebih tinggi.' },
+        { lvl: 3, gold: 700, mat: 7, label: 'Tier III: Tectonic Ruin', dmgMult: 4.2, radius: 270, cd: 2.9, desc: 'Gempa arena dahsyat tak terhentikan.' }
+      ]
+    },
+    celestial_nova: {
+      id: 'celestial_nova', name: 'Astral Meteor Wrath', short: 'Astral',
+      element: 'energy', iClass: 'ultimate', kind: 'ultimate',
+      costEnergy: 85, buyGold: 750, buyMat: 6, color: '#ffd257',
+      desc: 'ULTIMATE SKILL: Bola energi langit raksasa menghantam arena! Memicu Ultimate Clash melawan Ultimate Boss!',
+      tiers: [
+        { lvl: 1, gold: 0,   mat: 0, label: 'Base', dmgMult: 4.8, range: 320, cd: 8.0, desc: 'Serangan pamungkas cahaya keemasan.' },
+        { lvl: 2, gold: 450, mat: 5, label: 'Tier II: Nova Flare', dmgMult: 5.9, range: 380, cd: 7.0, desc: 'Ledakan bintang dengan shockwave masif.' },
+        { lvl: 3, gold: 950, mat: 9, label: 'Tier III: Heaven’s Promise', dmgMult: 7.4, range: 460, cd: 6.0, desc: 'Kekuatan puncak untuk menumbangkan Lord Varkhan.' }
       ]
     }
   };
@@ -421,7 +537,7 @@
       bossType,
       waves,
       checkpointX: Math.floor(arenaLength * 0.52),
-      rewardGold: 70 + lvl * 28 + (isWorldBoss ? 140 : 0),
+      rewardGold: 75 + lvl * 28 + (isWorldBoss ? 150 : 0),
       rewardXP: 55 + lvl * 22 + (isWorldBoss ? 120 : 0),
       rewardMat: 1 + (lvl % 3 === 0 ? 1 : 0) + (isWorldBoss ? 2 : 0),
       bgSeed: lvl * 137.5
@@ -430,17 +546,19 @@
   const LEVELS = Array.from({ length: 30 }, (_, i) => buildLevelData(i + 1));
 
   // =========================================================
-  // 3. SAVE / LOAD & PROGRESSION STATE
+  // 3. SAVE / LOAD & PROGRESSION (BACKWARD-COMPATIBLE)
   // =========================================================
   function createDefaultSave() {
+    const tiers = {};
+    Object.keys(SKILL_CATALOG).forEach(k => tiers[k] = 1);
     return {
       storySeen: false,
       unlockedLevel: 1,
-      levelStatus: {}, // { '1': 'completed'|'in_progress' }
+      levelStatus: {},
       charLevel: 1,
       xp: 0,
       xpNext: 100,
-      gold: 120,
+      gold: 160,
       materials: 2,
       potions: 3,
       upgrades: {
@@ -450,9 +568,11 @@
       equippedWeapon: 'steel_blade',
       ownedArmors: ['traveler'],
       equippedArmor: 'traveler',
-      skillTiers: { rage: 1, whirl: 1, wrath: 1 },
+      unlockedSkills: ['rage', 'whirl', 'wrath'],
+      equippedSkills: ['rage', 'whirl', 'wrath'],
+      skillTiers: tiers,
       worldCutscenesSeen: {},
-      checkpoint: null // { level, x, hp, energy }
+      checkpoint: null
     };
   }
 
@@ -462,16 +582,21 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        save = Object.assign(createDefaultSave(), parsed);
-        save.upgrades = Object.assign(createDefaultSave().upgrades, parsed.upgrades || {});
-        save.skillTiers = Object.assign(createDefaultSave().skillTiers, parsed.skillTiers || {});
+        const def = createDefaultSave();
+        save = Object.assign(def, parsed);
+        save.upgrades = Object.assign(def.upgrades, parsed.upgrades || {});
+        save.skillTiers = Object.assign(def.skillTiers, parsed.skillTiers || {});
+        if (!Array.isArray(save.unlockedSkills) || save.unlockedSkills.length === 0) {
+          save.unlockedSkills = ['rage', 'whirl', 'wrath'];
+        }
+        if (!Array.isArray(save.equippedSkills) || save.equippedSkills.length !== 3) {
+          save.equippedSkills = ['rage', 'whirl', 'wrath'];
+        }
       }
     } catch (e) { console.warn('Load failed', e); }
   }
   function saveGame() {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-    } catch (e) { console.warn('Save failed', e); }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
   }
   loadGame();
 
@@ -480,13 +605,13 @@
     const arm = SHOP_ARMORS.find(a => a.id === save.equippedArmor) || SHOP_ARMORS[0];
     const u = save.upgrades;
     return {
-      maxHp: 130 + (save.charLevel - 1) * 18 + u.hp * 22 + arm.hp,
+      maxHp: 135 + (save.charLevel - 1) * 18 + u.hp * 22 + arm.hp,
       maxEnergy: 100 + u.energy * 15,
-      baseAtk: 14 + (save.charLevel - 1) * 3 + u.atk * 4 + wep.atk,
+      baseAtk: 15 + (save.charLevel - 1) * 3 + u.atk * 4 + wep.atk,
       defense: 2 + (save.charLevel - 1) * 1 + u.def * 2 + arm.def,
-      dodgeSpeed: 540 + u.dodge * 45,
+      dodgeSpeed: 570 + u.dodge * 45,
       atkSpeedMult: 1 + u.atkSpd * 0.08,
-      critChance: Math.min(0.55, 0.08 + u.crit * 0.05),
+      critChance: Math.min(0.55, 0.09 + u.crit * 0.05),
       skillDmgMult: 1 + u.skillDmg * 0.14,
       armorTint: arm.tint,
       weaponName: wep.name
@@ -499,13 +624,13 @@
       save.xp -= save.xpNext;
       save.charLevel++;
       save.xpNext = Math.floor(save.xpNext * 1.28 + 40);
-      addFloatingText(player.x, player.y - 135, `LEVEL UP! Lv.${save.charLevel}`, '#ffd86b', 22);
+      addFloatingText(player.x, player.y - 140, `LEVEL UP! Lv.${save.charLevel}`, '#ffd86b', 22);
       sfx.sfxVictory();
     }
   }
 
   // =========================================================
-  // 4. INTRO CINEMATIC & CUTSCENE DATA
+  // 4. INTRO CINEMATIC DATA
   // =========================================================
   const INTRO_SCENES = [
     {
@@ -538,64 +663,82 @@
       text: 'Arka mengenakan kembali zirah tempurnya dan menggenggam bilah baja. Perjalanan berdarah pun dimulai.',
       mood: 'armup'
     },
-    {
-      title: 'Scene 6',
-      speaker: '',
-      text: '',
-      mood: 'title_reveal'
-    },
-    {
-      title: 'Scene 7',
-      speaker: '',
-      text: '',
-      mood: 'start_menu'
-    }
+    { title: 'Scene 6', speaker: '', text: '', mood: 'title_reveal' },
+    { title: 'Scene 7', speaker: '', text: '', mood: 'start_menu' }
   ];
 
   // =========================================================
-  // 5. GLOBAL RUNTIME STATE
+  // 5. GLOBAL RUNTIME STATE & CINEMATIC FX POOLS
   // =========================================================
-  let screenMode = 'intro'; // 'intro', 'playing', 'world_cutscene', 'boss_intro', 'paused', 'gameover', 'level_clear', 'victory'
+  let screenMode = 'intro'; // 'intro','playing','skill_clash','world_cutscene','boss_intro','paused','gameover','level_clear','victory'
   let introIndex = save.storySeen ? 6 : 0;
   let introFade = 1;
   let globalTime = 0;
+  let timeScale = 1.0;
+  let slowMoTimer = 0;
 
-  // Input state
   const keys = {};
   const justPressed = {};
 
-  // World & Camera state
   let currentLevelData = LEVELS[0];
   let cameraX = 0;
+  let camZoom = 1.0;
+  let targetCamZoom = 1.0;
+  let camFocusX = 0;
+  let camFocusY = GROUND_Y - 70;
   let shakeTime = 0;
   let shakeMag = 0;
   let hitStop = 0;
   let wrathOverlay = 0;
+  let speedLinesTimer = 0;
 
-  // Entities
   let player = null;
   let enemies = [];
   let projectiles = [];
   let envItems = [];
-  let interactables = []; // barriers, keys, gates, prisoners, chests
+  let interactables = [];
   let particles = [];
+  let shockwaves = [];
+  let groundCracks = [];
+  let afterimages = [];
   let floatingTexts = [];
   let weatherParticles = [];
+  let clashState = null;
+
   let activeWaveIndex = 0;
   let checkpointReached = false;
   let bossIntroTimer = 0;
   let activeBoss = null;
   let worldCutsceneInfo = null;
-  let levelStats = { kills: 0, maxCombo: 0 };
+  let levelStats = { kills: 0, maxCombo: 0, clashesWon: 0 };
 
   function addShake(mag, time = 0.16) {
     shakeMag = Math.max(shakeMag, mag);
     shakeTime = Math.max(shakeTime, time);
   }
-  function addFloatingText(x, y, text, color = '#fff', size = 16) {
-    floatingTexts.push({ x, y, vy: -52, text, color, size, life: 1.0, maxLife: 1.0 });
+  function triggerSlowMo(scale = 0.28, dur = 0.26) {
+    timeScale = Math.min(timeScale, scale);
+    slowMoTimer = Math.max(slowMoTimer, dur);
   }
-  function spawnParticles(x, y, color, count = 10, speed = 220, upBias = -120) {
+  function triggerZoom(zoom = 1.18, x = player.x, y = player.y - 60) {
+    targetCamZoom = zoom;
+    camFocusX = x;
+    camFocusY = y;
+  }
+  function addShockwave(x, y, maxR = 130, color = '#ffd27d', lineW = 5) {
+    shockwaves.push({ x, y, r: 12, maxR, color, lineW, life: 0.32, maxLife: 0.32 });
+  }
+  function addGroundCrack(x, width = 95, intensity = 1) {
+    groundCracks.push({ x, y: GROUND_Y, width, intensity, life: 7.0, maxLife: 7.0 });
+    if (groundCracks.length > 22) groundCracks.shift();
+  }
+  function addAfterimage(x, y, facing, state, color = '#66b8ff', alpha = 0.45) {
+    afterimages.push({ x, y, facing, state, color, alpha, life: 0.22, maxLife: 0.22 });
+  }
+  function addFloatingText(x, y, text, color = '#fff', size = 16) {
+    floatingTexts.push({ x, y, vy: -56, text, color, size, life: 1.05, maxLife: 1.05 });
+  }
+  function spawnParticles(x, y, color, count = 10, speed = 240, upBias = -120) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = (0.3 + Math.random() * 0.7) * speed;
@@ -603,17 +746,17 @@
         x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd + upBias,
-        size: 2.5 + Math.random() * 4.5,
+        size: 2.5 + Math.random() * 5,
         color,
-        life: 0.35 + Math.random() * 0.35,
+        life: 0.32 + Math.random() * 0.38,
         maxLife: 0.7,
-        grav: 550
+        grav: 560
       });
     }
   }
 
   // =========================================================
-  // 6. PLAYER & COMBAT STATE MACHINE
+  // 6. PLAYER, DIRECTIONAL/AERIAL ATTACKS & SKILL EXECUTION
   // =========================================================
   function createPlayer(xPos) {
     const st = getPlayerStats();
@@ -621,8 +764,8 @@
       x: xPos, y: GROUND_Y, vx: 0, vy: 0,
       facing: 1,
       hp: st.maxHp, maxHp: st.maxHp,
-      energy: 40, maxEnergy: st.maxEnergy,
-      state: 'idle', // idle, walk, run, jump, crouch, punch, kick, dodge, counter, skill1, skill2, skill3, pickup, weaponAttack, hit, death
+      energy: 50, maxEnergy: st.maxEnergy,
+      state: 'idle',
       stateTimer: 0,
       animTime: 0,
       moveHoldTime: 0,
@@ -630,63 +773,190 @@
       crouching: false,
       invuln: 0,
       stagger: 0,
-      // Combo system
-      comboStep: 0,
-      comboChain: '', // e.g. 'J', 'JJ', 'JK', 'KJ'
+      comboChain: '',
       comboWindow: 0,
       attackDef: null,
       hitIds: new Set(),
-      skillCD: { rage: 0, whirl: 0, wrath: 0 },
-      // Environmental weapon
-      heldEnv: null, // { type, dur, maxDur }
+      skillCD: { 0: 0, 1: 0, 2: 0 }, // cooldown per slot index
+      heldEnv: null,
       useMainWeapon: true,
       comboCounter: 0,
-      comboResetTimer: 0
+      comboResetTimer: 0,
+      activeSkillCtx: null
     };
   }
 
   function startAttack(def) {
     const st = getPlayerStats();
+    const spd = def.fixedSpeed ? 1 : st.atkSpeedMult;
     player.state = def.state;
     player.stateTimer = 0;
     player.attackDef = {
       ...def,
-      duration: def.duration / st.atkSpeedMult,
-      activeStart: def.activeStart / st.atkSpeedMult,
-      activeEnd: def.activeEnd / st.atkSpeedMult
+      anticipationEnd: (def.anticipationEnd ?? def.activeStart * 0.8) / spd,
+      activeStart: def.activeStart / spd,
+      activeEnd: def.activeEnd / spd,
+      duration: def.duration / spd
     };
     player.hitIds = new Set();
     player.comboWindow = 0;
     if (def.lunge) player.vx = player.facing * def.lunge;
+    if (def.vyBoost) { player.vy = def.vyBoost; player.onGround = false; }
     sfx.sfxAttack(def.heavy);
+  }
+
+  function executeEquippedSkill(slotIdx) {
+    const skillId = save.equippedSkills[slotIdx];
+    const sk = SKILL_CATALOG[skillId];
+    if (!sk) return;
+    const tierIdx = Math.min(2, (save.skillTiers[skillId] || 1) - 1);
+    const tier = sk.tiers[tierIdx];
+    const st = getPlayerStats();
+
+    if (player.skillCD[slotIdx] > 0) {
+      addFloatingText(player.x, player.y - 102, 'Skill Cooldown!', '#ff8888', 14);
+      return;
+    }
+    if (player.energy < sk.costEnergy) {
+      addFloatingText(player.x, player.y - 102, `Butuh ${sk.costEnergy} Energi!`, '#ff8888', 14);
+      return;
+    }
+
+    player.energy -= sk.costEnergy;
+    player.skillCD[slotIdx] = tier.cd;
+    player.invuln = sk.iClass === 'ultimate' ? 0.85 : 0.36;
+    player.activeSkillCtx = { skill: sk, tier };
+
+    sfx.sfxSkill(sk.element, sk.iClass === 'ultimate');
+    addFloatingText(player.x, player.y - 122, sk.name.toUpperCase() + '!', sk.color, sk.iClass === 'ultimate' ? 20 : 16);
+
+    // Check if Boss is charging an Ultimate & player uses an Ultimate -> ULTIMATE CLASH!
+    if (sk.iClass === 'ultimate' && activeBoss && activeBoss.ai === 'boss_ult_charge') {
+      initiateSkillClash(sk, tier, activeBoss, activeBoss.activeSkill, true);
+      return;
+    }
+
+    if (sk.kind === 'projectile') {
+      startAttack({
+        name: sk.name, state: 'skill_cast', fixedSpeed: true,
+        duration: 0.42, activeStart: 0.14, activeEnd: 0.22,
+        mult: 0, reach: 0, knockback: 0, heavy: true,
+        onActiveOnce: () => {
+          projectiles.push({
+            from: 'player',
+            x: player.x + player.facing * 42,
+            y: player.y - 58,
+            vx: player.facing * 640, vy: 0,
+            dmg: Math.round(st.baseAtk * tier.dmgMult * st.skillDmgMult),
+            color: sk.color,
+            radius: tier.radius || 32,
+            kind: 'jutsu_orb',
+            element: sk.element,
+            iClass: sk.iClass,
+            skillRef: sk,
+            tierRef: tier,
+            life: 1.5
+          });
+          addShockwave(player.x + player.facing * 42, player.y - 58, 70, sk.color, 4);
+        }
+      });
+    } else if (sk.kind === 'dash_slash' || sk.kind === 'blitz_dash') {
+      speedLinesTimer = 0.32;
+      startAttack({
+        name: sk.name, state: sk.kind === 'blitz_dash' ? 'skill_blitz' : 'skill1',
+        duration: 0.46, activeStart: 0.12, activeEnd: 0.34,
+        mult: tier.dmgMult * st.skillDmgMult,
+        reach: 128, knockback: 420, heavy: true, guardBreak: true,
+        lunge: sk.kind === 'blitz_dash' ? 760 : 380,
+        element: sk.element, iClass: sk.iClass, skillRef: sk, tierRef: tier,
+        energyGain: 0
+      });
+      if (sk.id === 'rage' && tier.lvl >= 3) addGroundCrack(player.x + player.facing * 90, 110, 1);
+    } else if (sk.kind === 'spin_aoe') {
+      startAttack({
+        name: sk.name, state: 'skill2',
+        duration: 0.64, activeStart: 0.08, activeEnd: 0.58,
+        mult: tier.dmgMult * st.skillDmgMult,
+        reach: tier.radius, bothSides: true, multiHitTicks: tier.hits,
+        knockback: 230, heavy: true, lunge: 85,
+        element: sk.element, iClass: sk.iClass, skillRef: sk, tierRef: tier,
+        energyGain: 0
+      });
+    } else if (sk.kind === 'flurry') {
+      speedLinesTimer = 0.5;
+      startAttack({
+        name: sk.name, state: 'skill_flurry',
+        duration: 0.66, activeStart: 0.08, activeEnd: 0.60,
+        mult: tier.dmgMult * st.skillDmgMult,
+        reach: 125, multiHitTicks: tier.hits,
+        knockback: 180, launchVy: -360, heavy: true, guardBreak: true,
+        lunge: 280, element: sk.element, iClass: sk.iClass, skillRef: sk, tierRef: tier,
+        energyGain: 0
+      });
+    } else if (sk.kind === 'ground_slam') {
+      triggerZoom(1.15, player.x, player.y - 60);
+      startAttack({
+        name: sk.name, state: 'skill_slam',
+        duration: 0.58, activeStart: 0.22, activeEnd: 0.44,
+        mult: tier.dmgMult * st.skillDmgMult,
+        reach: tier.radius, bothSides: true,
+        knockback: 310, launchVy: -520, heavy: true, guardBreak: true,
+        element: sk.element, iClass: sk.iClass, skillRef: sk, tierRef: tier,
+        onActiveOnce: () => {
+          addGroundCrack(player.x, tier.radius * 1.15, 1.5);
+          addShockwave(player.x, GROUND_Y - 8, tier.radius, sk.color, 7);
+          addShake(11, 0.35);
+          spawnParticles(player.x, GROUND_Y - 12, '#e6b25c', 26, 330, -240);
+        },
+        energyGain: 0
+      });
+    } else if (sk.kind === 'ultimate') {
+      wrathOverlay = 0.85;
+      speedLinesTimer = 0.78;
+      triggerZoom(1.24, player.x, player.y - 70);
+      triggerSlowMo(0.45, 0.25);
+      addShake(13, 0.5);
+      startAttack({
+        name: sk.name, state: 'skill3', fixedSpeed: true,
+        duration: 0.82, activeStart: 0.26, activeEnd: 0.66,
+        mult: tier.dmgMult * st.skillDmgMult,
+        reach: tier.range, bothSides: true,
+        knockback: 560, launchVy: -420, heavy: true, guardBreak: true,
+        element: sk.element, iClass: sk.iClass, skillRef: sk, tierRef: tier,
+        onActiveOnce: () => {
+          addGroundCrack(player.x, tier.range * 0.9, 2.0);
+          addShockwave(player.x, GROUND_Y - 24, tier.range * 0.95, sk.color, 9);
+          spawnParticles(player.x, GROUND_Y - 45, sk.color, 38, 420, -260);
+        },
+        energyGain: 0
+      });
+    }
   }
 
   function triggerPlayerMoveOrSkill() {
     if (player.state === 'death') return;
 
     // Potion [H]
-    if (justPressed['KeyH']) {
-      if (save.potions > 0 && player.hp < player.maxHp) {
-        save.potions--;
-        const heal = Math.round(player.maxHp * 0.45);
-        player.hp = Math.min(player.maxHp, player.hp + heal);
-        addFloatingText(player.x, player.y - 105, `+${heal} HP`, '#6eff9a', 19);
-        spawnParticles(player.x, player.y - 50, '#5eff9c', 16, 150, -160);
-        sfx.sfxPickup();
-        saveGame();
-      }
+    if (justPressed['KeyH'] && save.potions > 0 && player.hp < player.maxHp) {
+      save.potions--;
+      const heal = Math.round(player.maxHp * 0.45);
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      addFloatingText(player.x, player.y - 108, `+${heal} HP`, '#6eff9a', 19);
+      spawnParticles(player.x, player.y - 50, '#5eff9c', 16, 150, -160);
+      sfx.sfxPickup();
+      saveGame();
     }
 
     // Swap Weapon [Q]
     if (justPressed['KeyQ'] && player.heldEnv) {
       player.useMainWeapon = !player.useMainWeapon;
-      addFloatingText(player.x, player.y - 100,
+      addFloatingText(player.x, player.y - 102,
         player.useMainWeapon ? `Main: ${getPlayerStats().weaponName}` : `Pakai: ${ENV_WEAPON_TYPES[player.heldEnv.type].name}`,
         '#ffe196', 14);
       sfx.sfxPickup();
     }
 
-    // Interact / Pick Up [E]
+    // Interact [E]
     if (justPressed['KeyE']) {
       if (tryInteract()) return;
     }
@@ -695,102 +965,48 @@
     const inComboWindow = player.comboWindow > 0;
 
     // Dodge [L]
-    if (justPressed['KeyL'] && (canAct || player.state === 'hit' && player.stagger < 0.15)) {
+    if (justPressed['KeyL'] && (canAct || (player.state === 'hit' && player.stagger < 0.16))) {
       const st = getPlayerStats();
       player.state = 'dodge';
       player.stateTimer = 0;
-      player.invuln = 0.34;
+      player.invuln = 0.36;
       player.comboChain = 'L';
-      player.comboWindow = 0.45;
+      player.comboWindow = 0.48;
       const dir = keys['KeyA'] ? -1 : keys['KeyD'] ? 1 : player.facing;
       player.facing = dir;
       player.vx = dir * st.dodgeSpeed;
       sfx.sfxDodge();
-      spawnParticles(player.x, player.y - 10, '#c8d6eb', 7, 110, -40);
+      spawnParticles(player.x, player.y - 10, '#c8d6eb', 8, 120, -40);
       return;
     }
 
     // Counter Attack: L + J
     if (justPressed['KeyJ'] && (player.state === 'dodge' || (player.comboChain === 'L' && player.comboWindow > 0))) {
-      player.invuln = 0.28;
+      player.invuln = 0.32;
+      speedLinesTimer = 0.24;
+      triggerZoom(1.12, player.x, player.y - 60);
       startAttack({
         name: 'COUNTER SLASH', state: 'counter',
         duration: 0.36, activeStart: 0.08, activeEnd: 0.24,
-        mult: 1.9, reach: 105, knockback: 340, heavy: true, lunge: 290, energyGain: 16
+        mult: 2.0, reach: 112, knockback: 360, launchVy: -220, heavy: true, lunge: 310, energyGain: 18
       });
-      addFloatingText(player.x, player.y - 115, 'COUNTER!', '#8cf5ff', 17);
+      addFloatingText(player.x, player.y - 118, 'FLASH COUNTER!', '#8cf5ff', 17);
       player.comboChain = '';
       return;
     }
 
-    // Special Skills: U, I, O
-    if (justPressed['KeyU'] && canAct) {
-      const tier = SKILL_TREES.rage.tiers[save.skillTiers.rage - 1];
-      if (player.energy >= SKILL_TREES.rage.costEnergy && player.skillCD.rage <= 0) {
-        player.energy -= SKILL_TREES.rage.costEnergy;
-        player.skillCD.rage = tier.cd;
-        player.invuln = 0.28;
-        sfx.sfxSkill(1);
-        startAttack({
-          name: 'RAGE STRIKE', state: 'skill1',
-          duration: 0.44, activeStart: 0.14, activeEnd: 0.3,
-          mult: tier.dmgMult * getPlayerStats().skillDmgMult,
-          reach: 120, knockback: 420, heavy: true, lunge: 320, guardBreak: true, energyGain: 0
-        });
-        return;
-      } else {
-        addFloatingText(player.x, player.y - 95, player.skillCD.rage > 0 ? 'Cooldown!' : 'Energi Kurang!', '#ff7d7d', 14);
-      }
-    }
-    if (justPressed['KeyI'] && canAct) {
-      const tier = SKILL_TREES.whirl.tiers[save.skillTiers.whirl - 1];
-      if (player.energy >= SKILL_TREES.whirl.costEnergy && player.skillCD.whirl <= 0) {
-        player.energy -= SKILL_TREES.whirl.costEnergy;
-        player.skillCD.whirl = tier.cd;
-        player.invuln = 0.45;
-        sfx.sfxSkill(2);
-        startAttack({
-          name: 'WHIRLWIND', state: 'skill2',
-          duration: 0.62, activeStart: 0.08, activeEnd: 0.56,
-          mult: tier.dmgMult * getPlayerStats().skillDmgMult,
-          reach: tier.radius, bothSides: true, multiHitTicks: tier.hits,
-          knockback: 210, heavy: true, lunge: 80, energyGain: 0
-        });
-        return;
-      } else {
-        addFloatingText(player.x, player.y - 95, player.skillCD.whirl > 0 ? 'Cooldown!' : 'Energi Kurang!', '#ff7d7d', 14);
-      }
-    }
-    if (justPressed['KeyO'] && canAct) {
-      const tier = SKILL_TREES.wrath.tiers[save.skillTiers.wrath - 1];
-      if (player.energy >= SKILL_TREES.wrath.costEnergy && player.skillCD.wrath <= 0) {
-        player.energy -= SKILL_TREES.wrath.costEnergy;
-        player.skillCD.wrath = tier.cd;
-        player.invuln = 0.78;
-        wrathOverlay = 0.75;
-        sfx.sfxSkill(3);
-        addShake(11, 0.45);
-        startAttack({
-          name: 'FINAL WRATH', state: 'skill3',
-          duration: 0.78, activeStart: 0.25, activeEnd: 0.62,
-          mult: tier.dmgMult * getPlayerStats().skillDmgMult,
-          reach: tier.range, bothSides: true,
-          knockback: 520, heavy: true, guardBreak: true, lunge: 0, energyGain: 0
-        });
-        return;
-      } else {
-        addFloatingText(player.x, player.y - 95, player.skillCD.wrath > 0 ? 'Cooldown!' : 'Energi Kurang!', '#ff7d7d', 14);
-      }
-    }
+    // Customizable Skill Slots: U (0), I (1), O (2)
+    if (justPressed['KeyU'] && canAct) { executeEquippedSkill(0); return; }
+    if (justPressed['KeyI'] && canAct) { executeEquippedSkill(1); return; }
+    if (justPressed['KeyO'] && canAct) { executeEquippedSkill(2); return; }
 
-    // Using Held Environmental Weapon when not swapped to main
+    // Held Environmental Weapon attack
     if ((justPressed['KeyJ'] || justPressed['KeyK']) && (canAct || inComboWindow) && player.heldEnv && !player.useMainWeapon) {
       const eInfo = ENV_WEAPON_TYPES[player.heldEnv.type];
       if (eInfo.throwable && justPressed['KeyK']) {
-        // Throw projectile weapon
         projectiles.push({
           from: 'player', x: player.x + player.facing * 28, y: player.y - 54,
-          vx: player.facing * 680, vy: -60, dmg: eInfo.dmg + getPlayerStats().baseAtk * 0.4,
+          vx: player.facing * 690, vy: -50, dmg: eInfo.dmg + getPlayerStats().baseAtk * 0.45,
           color: eInfo.color, radius: 14, kind: player.heldEnv.type, life: 1.5
         });
         sfx.sfxAttack(true);
@@ -804,84 +1020,134 @@
       startAttack({
         name: eInfo.name, state: 'weaponAttack',
         duration: 0.34, activeStart: 0.11, activeEnd: 0.25,
-        mult: 1.25, bonusFlat: eInfo.dmg, reach: eInfo.reach,
-        knockback: 260, heavy: true, lunge: 110, energyGain: 10, usesEnvDur: true
+        mult: 1.3, bonusFlat: eInfo.dmg, reach: eInfo.reach,
+        knockback: 280, heavy: true, lunge: 115, energyGain: 10, usesEnvDur: true
       });
       return;
     }
 
-    // Punch [J] & Kick [K] + Combo Chains
+    // Aerial Attacks when jumping (!player.onGround)
+    if (!player.onGround && canAct) {
+      if (justPressed['KeyJ']) {
+        startAttack({
+          name: 'Air Slash', state: 'air_punch',
+          duration: 0.30, activeStart: 0.08, activeEnd: 0.23,
+          mult: 1.35, reach: 95, knockback: 180, launchVy: -180, heavy: false, lunge: 130, energyGain: 10
+        });
+        return;
+      }
+      if (justPressed['KeyK']) {
+        player.vy = Math.max(player.vy, 360);
+        startAttack({
+          name: 'Meteor Dive Kick', state: 'air_kick',
+          duration: 0.36, activeStart: 0.08, activeEnd: 0.30,
+          mult: 1.75, reach: 102, knockback: 310, slamDown: true, heavy: true, guardBreak: true, lunge: 170, energyGain: 13
+        });
+        return;
+      }
+    }
+
+    // Crouch Directional Attacks: S+J (Rising Launcher) / S+K (Low Sweep)
+    if (player.crouching && canAct) {
+      if (justPressed['KeyJ']) {
+        startAttack({
+          name: 'RISING LAUNCHER!', state: 'launcher',
+          duration: 0.36, activeStart: 0.09, activeEnd: 0.24,
+          mult: 1.45, reach: 88, knockback: 110, launchVy: -540, vyBoost: -260, heavy: true, lunge: 100, energyGain: 12
+        });
+        addFloatingText(player.x, player.y - 108, 'LAUNCHER!', '#9effb4', 15);
+        return;
+      }
+      if (justPressed['KeyK']) {
+        startAttack({
+          name: 'LOW SWEEP!', state: 'sweep',
+          duration: 0.34, activeStart: 0.09, activeEnd: 0.24,
+          mult: 1.3, reach: 94, knockback: 210, knockdown: true, heavy: true, lunge: 140, energyGain: 10
+        });
+        return;
+      }
+    }
+
+    // Ground Combo Chains: J+J+J, J+K+K, K+J+K
     if (justPressed['KeyJ'] && (canAct || inComboWindow)) {
+      if (keys['KeyA']) player.facing = -1;
+      if (keys['KeyD']) player.facing = 1;
+
       if (inComboWindow && player.comboChain === 'J') {
         player.comboChain = 'JJ';
         startAttack({
-          name: 'Punch II', state: 'punch', comboVisual: 2,
+          name: 'Cross Hook', state: 'punch', comboVisual: 2,
           duration: 0.28, activeStart: 0.08, activeEnd: 0.2,
-          mult: 1.15, reach: 82, knockback: 110, heavy: false, lunge: 95, energyGain: 8
+          mult: 1.18, reach: 85, knockback: 120, heavy: false, lunge: 105, energyGain: 8
         });
       } else if (inComboWindow && player.comboChain === 'JJ') {
         player.comboChain = '';
+        triggerZoom(1.1, player.x + player.facing * 40, player.y - 60);
         startAttack({
           name: 'TRIPLE PUNCH!', state: 'punch', comboVisual: 3,
           duration: 0.38, activeStart: 0.11, activeEnd: 0.27,
-          mult: 1.65, reach: 96, knockback: 290, heavy: true, lunge: 150, energyGain: 14
+          mult: 1.75, reach: 100, knockback: 340, launchVy: -220, heavy: true, lunge: 170, energyGain: 15
         });
-        addFloatingText(player.x, player.y - 105, 'TRIPLE PUNCH!', '#ffd17a', 15);
+        addFloatingText(player.x, player.y - 108, 'TRIPLE PUNCH!', '#ffd17a', 15);
       } else if (inComboWindow && player.comboChain === 'K') {
         player.comboChain = 'KJ';
         startAttack({
-          name: 'Uppercut', state: 'punch', comboVisual: 2,
+          name: 'Rising Palm', state: 'punch', comboVisual: 2,
           duration: 0.30, activeStart: 0.09, activeEnd: 0.22,
-          mult: 1.35, reach: 86, knockback: 150, heavy: false, lunge: 110, energyGain: 10
+          mult: 1.38, reach: 88, knockback: 150, launchVy: -320, heavy: false, lunge: 115, energyGain: 10
         });
       } else {
         player.comboChain = 'J';
         startAttack({
-          name: 'Punch I', state: 'punch', comboVisual: 1,
-          duration: 0.27, activeStart: 0.07, activeEnd: 0.19,
-          mult: 1.0, reach: 78, knockback: 85, heavy: false, lunge: 75, energyGain: 7
+          name: 'Jab Strike', state: 'punch', comboVisual: 1,
+          duration: 0.26, activeStart: 0.07, activeEnd: 0.19,
+          mult: 1.0, reach: 80, knockback: 85, heavy: false, lunge: 80, energyGain: 7
         });
       }
       return;
     }
 
     if (justPressed['KeyK'] && (canAct || inComboWindow)) {
+      if (keys['KeyA']) player.facing = -1;
+      if (keys['KeyD']) player.facing = 1;
+
       if (inComboWindow && player.comboChain === 'J') {
         player.comboChain = 'JK';
         startAttack({
           name: 'Spin Kick', state: 'kick', comboVisual: 2,
           duration: 0.34, activeStart: 0.1, activeEnd: 0.24,
-          mult: 1.35, reach: 90, knockback: 180, heavy: true, lunge: 120, energyGain: 10
+          mult: 1.4, reach: 92, knockback: 200, heavy: true, lunge: 130, energyGain: 10
         });
       } else if (inComboWindow && player.comboChain === 'JK') {
         player.comboChain = '';
+        triggerZoom(1.12, player.x + player.facing * 45, player.y - 60);
         startAttack({
           name: 'HEAVY COMBO!', state: 'kick', comboVisual: 3,
           duration: 0.44, activeStart: 0.14, activeEnd: 0.32,
-          mult: 1.95, reach: 106, knockback: 360, heavy: true, guardBreak: true, lunge: 170, energyGain: 16
+          mult: 2.05, reach: 108, knockback: 390, slamDown: true, heavy: true, guardBreak: true, lunge: 185, energyGain: 17
         });
-        addFloatingText(player.x, player.y - 105, 'HEAVY COMBO!', '#ff9b61', 16);
+        addFloatingText(player.x, player.y - 110, 'HEAVY COMBO!', '#ff9b61', 16);
       } else if (inComboWindow && player.comboChain === 'KJ') {
         player.comboChain = '';
+        triggerZoom(1.12, player.x + player.facing * 45, player.y - 60);
         startAttack({
           name: 'MIXED COMBO!', state: 'kick', comboVisual: 3,
           duration: 0.42, activeStart: 0.13, activeEnd: 0.3,
-          mult: 1.85, reach: 104, knockback: 320, heavy: true, lunge: 185, energyGain: 16
+          mult: 1.95, reach: 108, knockback: 360, launchVy: -280, heavy: true, lunge: 200, energyGain: 17
         });
-        addFloatingText(player.x, player.y - 105, 'MIXED COMBO!', '#8fe7ff', 16);
+        addFloatingText(player.x, player.y - 110, 'MIXED COMBO!', '#8fe7ff', 16);
       } else {
         player.comboChain = 'K';
         startAttack({
-          name: 'Kick', state: 'kick', comboVisual: 1,
-          duration: 0.33, activeStart: 0.1, activeEnd: 0.23,
-          mult: 1.25, reach: 88, knockback: 170, heavy: true, lunge: 95, energyGain: 9
+          name: 'High Kick', state: 'kick', comboVisual: 1,
+          duration: 0.32, activeStart: 0.1, activeEnd: 0.23,
+          mult: 1.28, reach: 90, knockback: 180, heavy: true, lunge: 105, energyGain: 9
         });
       }
     }
   }
 
   function tryInteract() {
-    // 1) Interactables (chest, key, prisoner, gate)
     for (const obj of interactables) {
       if (obj.done) continue;
       if (Math.abs(obj.x - player.x) < 78) {
@@ -892,23 +1158,17 @@
           if (Math.random() < 0.5) save.potions++;
           addFloatingText(obj.x, obj.y - 60, `+${obj.gold} Gold, +${obj.mat} Mat!`, '#ffe27a', 17);
           spawnParticles(obj.x, obj.y - 25, '#ffd55e', 18, 180, -140);
-          sfx.sfxPickup();
-          saveGame();
-          return true;
+          sfx.sfxPickup(); saveGame(); return true;
         }
         if (obj.kind === 'key') {
-          obj.done = true;
-          player.hasGateKey = true;
+          obj.done = true; player.hasGateKey = true;
           addFloatingText(obj.x, obj.y - 60, 'Kunci Gerbang Didapat!', '#7ef5ff', 17);
-          sfx.sfxPickup();
-          return true;
+          sfx.sfxPickup(); return true;
         }
         if (obj.kind === 'prisoner') {
-          obj.done = true;
-          save.gold += 35;
+          obj.done = true; save.gold += 35;
           addFloatingText(obj.x, obj.y - 65, 'Tahanan Diselamatkan! +35G', '#8bffa5', 16);
-          sfx.sfxVictory();
-          return true;
+          sfx.sfxVictory(); return true;
         }
         if (obj.kind === 'gate') {
           if (player.hasGateKey) {
@@ -922,15 +1182,13 @@
         }
       }
     }
-    // 2) Environmental Weapons
     let closest = null, bestD = 75;
     for (const it of envItems) {
       const d = Math.abs(it.x - player.x);
       if (d < bestD) { bestD = d; closest = it; }
     }
     if (closest) {
-      const idx = envItems.indexOf(closest);
-      envItems.splice(idx, 1);
+      envItems.splice(envItems.indexOf(closest), 1);
       const info = ENV_WEAPON_TYPES[closest.type];
       player.heldEnv = { type: closest.type, dur: info.dur, maxDur: info.dur };
       player.useMainWeapon = false;
@@ -944,64 +1202,237 @@
   }
 
   // =========================================================
-  // 7. ENEMIES & BOSSES AI
+  // 7. SKILL CLASH & ULTIMATE CLASH SYSTEM
+  // =========================================================
+  function evaluateSkillCollision(pProj, eProj) {
+    // Elemental counter: water > fire > wind > lightning > water
+    if (ELEM_BEATS[pProj.element] === eProj.element) {
+      // Player element beats enemy element!
+      eProj.life = 0;
+      pProj.dmg = Math.round(pProj.dmg * 1.35);
+      addFloatingText(pProj.x, pProj.y - 45, `ELEMENT COUNTER! (${pProj.element.toUpperCase()} > ${eProj.element.toUpperCase()})`, '#7affb8', 18);
+      addShockwave(pProj.x, pProj.y, 110, pProj.color, 6);
+      sfx.sfxClashWin();
+      return;
+    }
+    if (ELEM_BEATS[eProj.element] === pProj.element) {
+      pProj.life = 0;
+      eProj.dmg = Math.round(eProj.dmg * 1.25);
+      addFloatingText(eProj.x, eProj.y - 45, `ELEMEN KALAH!`, '#ff6b6b', 17);
+      addShockwave(eProj.x, eProj.y, 90, eProj.color, 5);
+      return;
+    }
+
+    // Counter Skill overrides normal clash
+    if (pProj.iClass === 'counter' && eProj.iClass === 'clash') {
+      eProj.life = 0;
+      addFloatingText(pProj.x, pProj.y - 45, 'SKILL COUNTERED!', '#80f5ff', 18);
+      addShockwave(pProj.x, pProj.y, 100, '#80f5ff', 5);
+      return;
+    }
+    if (eProj.iClass === 'uncounterable' && pProj.iClass !== 'ultimate') {
+      pProj.life = 0;
+      addFloatingText(eProj.x, eProj.y - 45, 'UNCOUNTERABLE!', '#ff4f7a', 17);
+      return;
+    }
+
+    // Otherwise: EPIC SKILL CLASH!
+    pProj.life = 0;
+    eProj.life = 0;
+    const owner = enemies.find(en => en.id === eProj.ownerId) || activeBoss || enemies[0];
+    initiateSkillClash(
+      pProj.skillRef || SKILL_CATALOG[save.equippedSkills[0]],
+      pProj.tierRef || { dmgMult: 2.3 },
+      owner,
+      eProj.skillRef || { name: 'Dark Energy', element: eProj.element, color: eProj.color, dmg: eProj.dmg },
+      pProj.iClass === 'ultimate' || eProj.iClass === 'ultimate',
+      (pProj.x + eProj.x) / 2
+    );
+  }
+
+  function initiateSkillClash(pSkill, pTier, enemy, eSkill, isUltimate = false, clashX = null) {
+    if (screenMode === 'skill_clash' || !enemy) return;
+    screenMode = 'skill_clash';
+    const midX = clashX ?? (player.x + enemy.x) / 2;
+    const midY = GROUND_Y - 68;
+    const keysPool = ['Space', 'KeyJ', 'KeyK'];
+    clashState = {
+      isUltimate,
+      x: midX,
+      y: midY,
+      pSkill,
+      pTier,
+      enemy,
+      eSkill,
+      progress: 50, // 0 = enemy wins, 100 = player wins
+      timer: isUltimate ? 4.4 : 3.4,
+      maxTimer: isUltimate ? 4.4 : 3.4,
+      cursor: 0.1,
+      cursorDir: 1,
+      sweetStart: isUltimate ? 0.36 : 0.33,
+      sweetEnd: isUltimate ? 0.64 : 0.67,
+      promptKey: isUltimate ? keysPool[Math.floor(Math.random() * keysPool.length)] : 'Space',
+      flashMsg: isUltimate ? 'ULTIMATE CLASH! TEKAN SESUAI TIMING!' : 'ADU JURUS! TEKAN [SPACE] / [J] DI ZONA EMAS!',
+      flashTimer: 0
+    };
+    triggerZoom(isUltimate ? 1.28 : 1.18, midX, midY);
+    speedLinesTimer = isUltimate ? 4.4 : 3.4;
+    addShake(isUltimate ? 8 : 5, 0.4);
+    sfx.sfxClashStart();
+  }
+
+  function updateSkillClash(dt) {
+    if (!clashState) { screenMode = 'playing'; return; }
+    const cs = clashState;
+    cs.timer -= dt;
+    if (cs.flashTimer > 0) cs.flashTimer -= dt;
+
+    // Enemy pressure pushes bar slowly toward 0
+    const pushRate = cs.isUltimate ? 14 : 11;
+    cs.progress = Math.max(0, cs.progress - pushRate * dt);
+
+    // Sweeping timing needle (0..1)
+    const sweepSpeed = cs.isUltimate ? 1.75 : 1.45;
+    cs.cursor += cs.cursorDir * sweepSpeed * dt;
+    if (cs.cursor >= 1) { cs.cursor = 1; cs.cursorDir = -1; }
+    if (cs.cursor <= 0) { cs.cursor = 0; cs.cursorDir = 1; }
+
+    // Sparks at collision center
+    if (Math.random() < 0.75) {
+      const col = Math.random() < 0.5 ? cs.pSkill.color : cs.eSkill.color;
+      spawnParticles(cs.x, cs.y, col, 3, 280, -80);
+    }
+
+    // Player timing input
+    const pressedClash = justPressed['Space'] || justPressed['KeyJ'] || justPressed['KeyK'];
+    if (pressedClash) {
+      const inSweet = cs.cursor >= cs.sweetStart && cs.cursor <= cs.sweetEnd;
+      const rightKey = !cs.isUltimate || justPressed[cs.promptKey] || justPressed['Space'];
+
+      if (inSweet && rightKey) {
+        cs.progress += cs.isUltimate ? 24 : 26;
+        cs.flashMsg = 'PERFECT SURGE!!';
+        cs.flashTimer = 0.45;
+        addShockwave(cs.x, cs.y, 130, cs.pSkill.color, 6);
+        addShake(7, 0.16);
+        sfx.sfxHit(true);
+        if (cs.isUltimate) {
+          const pool = ['Space', 'KeyJ', 'KeyK'];
+          cs.promptKey = pool[Math.floor(Math.random() * pool.length)];
+        }
+      } else {
+        cs.progress += 7;
+        cs.flashMsg = 'PUSH!';
+        cs.flashTimer = 0.25;
+        sfx.sfxHit(false);
+      }
+    }
+
+    if (cs.progress >= 100) {
+      resolveSkillClash(true);
+    } else if (cs.progress <= 0 || cs.timer <= 0) {
+      resolveSkillClash(cs.progress >= 55);
+    }
+  }
+
+  function resolveSkillClash(playerWon) {
+    const cs = clashState;
+    clashState = null;
+    screenMode = 'playing';
+    targetCamZoom = 1.0;
+    speedLinesTimer = 0.4;
+
+    if (playerWon) {
+      levelStats.clashesWon++;
+      const st = getPlayerStats();
+      const mult = (cs.pTier?.dmgMult || 2.5) * (cs.isUltimate ? 1.55 : 1.45);
+      const dmg = Math.round(st.baseAtk * mult * st.skillDmgMult);
+
+      addFloatingText(cs.x, cs.y - 65, cs.isUltimate ? 'ULTIMATE CLASH VICTORY!!' : 'ADU JURUS MENANG!!', '#ffe26a', 24);
+      addShockwave(cs.x, cs.y, cs.isUltimate ? 320 : 210, cs.pSkill.color, 10);
+      addGroundCrack(cs.enemy.x, cs.isUltimate ? 260 : 150, 2.0);
+      spawnParticles(cs.enemy.x, GROUND_Y - 50, cs.pSkill.color, 36, 420, -240);
+      addShake(14, 0.45);
+      triggerSlowMo(0.25, 0.35);
+      sfx.sfxClashWin();
+
+      player.energy = Math.min(player.maxEnergy, player.energy + 25);
+      player.invuln = 0.5;
+      if (cs.enemy && cs.enemy.ai !== 'death') {
+        cs.enemy.vulnerable = 1.4;
+        cs.enemy.ai = 'stagger';
+        cs.enemy.aiTimer = 1.1;
+        damageEnemy(cs.enemy, {
+          mult: mult * st.skillDmgMult,
+          knockback: 540, launchVy: -380, heavy: true, guardBreak: true, energyGain: 0
+        });
+      }
+    } else {
+      addFloatingText(player.x, player.y - 120, 'ADU JURUS KALAH!', '#ff5252', 22);
+      addShockwave(cs.x, cs.y, 180, cs.eSkill.color, 8);
+      addShake(11, 0.35);
+      sfx.sfxHit(true);
+      player.invuln = 0;
+      damagePlayer(cs.eSkill.dmg || 32, cs.enemy.x);
+      if (cs.enemy && cs.enemy.ai === 'boss_ult_charge') cs.enemy.ai = 'chase';
+    }
+  }
+
+  // =========================================================
+  // 8. ENEMIES & COMPLEX BOSS AI (WITH DODGE, COUNTER & JUTSU)
   // =========================================================
   function createEnemy(type, x, lvl) {
     const scale = 1 + (lvl - 1) * 0.13;
     const defs = {
-      soldier:    { name: 'Mercenary Soldier', hp: 55,  atk: 9,  spd: 145, reach: 66,  w: 44, h: 92,  color: '#734b42', reward: 14 },
-      assassin:   { name: 'Fast Assassin',     hp: 46,  atk: 11, spd: 235, reach: 64,  w: 40, h: 88,  color: '#343b54', reward: 18 },
-      heavy:      { name: 'Heavy Warrior',     hp: 105, atk: 17, spd: 105, reach: 82,  w: 58, h: 104, color: '#6b3526', reward: 24 },
-      archer:     { name: 'Crossbow Archer',   hp: 42,  atk: 10, spd: 130, reach: 360, w: 40, h: 90,  color: '#3f5c43', reward: 18 },
-      shield:     { name: 'Shield Guard',      hp: 88,  atk: 12, spd: 115, reach: 70,  w: 50, h: 96,  color: '#4f5d75', reward: 22 },
-      elite:      { name: 'Elite Knight',      hp: 125, atk: 19, spd: 165, reach: 84,  w: 52, h: 102, color: '#5b396e', reward: 30 },
-      miniboss:   { name: 'Iron Captain',      hp: 260, atk: 24, spd: 135, reach: 98,  w: 68, h: 120, color: '#8a2b2b', reward: 65, isMini: true }
+      soldier:  { name: 'Mercenary Soldier', hp: 58,  atk: 9,  spd: 148, reach: 66,  w: 44, h: 92,  color: '#734b42', reward: 14, elem: 'fire' },
+      assassin: { name: 'Fast Assassin',     hp: 48,  atk: 11, spd: 240, reach: 64,  w: 40, h: 88,  color: '#343b54', reward: 18, elem: 'wind' },
+      heavy:    { name: 'Heavy Warrior',     hp: 110, atk: 17, spd: 108, reach: 82,  w: 58, h: 104, color: '#6b3526', reward: 24, elem: 'earth' },
+      archer:   { name: 'Crossbow Archer',   hp: 44,  atk: 10, spd: 132, reach: 370, w: 40, h: 90,  color: '#3f5c43', reward: 18, elem: 'fire' },
+      shield:   { name: 'Shield Guard',      hp: 92,  atk: 12, spd: 118, reach: 70,  w: 50, h: 96,  color: '#4f5d75', reward: 22, elem: 'water' },
+      elite:    { name: 'Elite Knight',      hp: 130, atk: 19, spd: 170, reach: 86,  w: 52, h: 102, color: '#5b396e', reward: 30, elem: 'lightning' },
+      miniboss: { name: 'Iron Captain',      hp: 270, atk: 24, spd: 138, reach: 98,  w: 68, h: 120, color: '#8a2b2b', reward: 65, isMini: true, elem: 'fire' }
     };
     const d = defs[type] || defs.soldier;
     return {
       id: Math.random().toString(36).slice(2),
       type, name: d.name, isBoss: false, isMini: !!d.isMini,
       x, y: GROUND_Y, vx: 0, vy: 0, facing: -1,
-      w: d.w, h: d.h, color: d.color,
+      w: d.w, h: d.h, color: d.color, elem: d.elem,
       hp: Math.round(d.hp * scale), maxHp: Math.round(d.hp * scale),
       atk: Math.round(d.atk * scale),
       spd: d.spd, reach: d.reach, rewardGold: d.reward,
-      ai: 'patrol', // idle, patrol, chase, attack, block, dodge, hit, stagger, death
-      aiTimer: 0,
-      atkCooldown: 0.5 + Math.random() * 0.6,
-      hitDealt: false,
-      blocking: false,
-      patrolOrigin: x,
-      patrolDir: 1,
-      animTime: Math.random() * 5,
-      deathTimer: 0
+      ai: 'patrol', aiTimer: 0, atkCooldown: 0.5 + Math.random() * 0.6,
+      skillCooldown: 2.5 + Math.random() * 2.0,
+      hitDealt: false, blocking: false, counterReady: false,
+      hitsTakenBurst: 0, knockdownTimer: 0,
+      patrolOrigin: x, patrolDir: 1, animTime: Math.random() * 5, deathTimer: 0
     };
   }
 
   function createBoss(bossType, x, lvl) {
     const scale = 1 + (lvl - 1) * 0.14;
     const defs = {
-      ragar:       { name: 'COMMANDER RAGAR',  hp: 420,  atk: 24, spd: 145, reach: 115, w: 84, h: 142, color: '#8c3123' },
-      frost:       { name: 'FROST BRUTE',      hp: 580,  atk: 28, spd: 125, reach: 128, w: 98, h: 156, color: '#396f94' },
-      shadow:      { name: 'SHADOW KNIGHT',    hp: 700,  atk: 30, spd: 215, reach: 118, w: 78, h: 144, color: '#452b63' },
-      draven:      { name: 'GENERAL DRAVEN',   hp: 860,  atk: 34, spd: 165, reach: 125, w: 88, h: 148, color: '#9e2618' },
-      executioner: { name: 'THE EXECUTIONER',  hp: 1050, atk: 39, spd: 140, reach: 138, w: 96, h: 158, color: '#47404f' },
-      varkhan:     { name: 'LORD VARKHAN',     hp: 1450, atk: 44, spd: 180, reach: 135, w: 92, h: 156, color: '#2b1224' }
+      ragar:       { name: 'COMMANDER RAGAR',  hp: 440,  atk: 24, spd: 150, reach: 118, w: 84, h: 142, color: '#8c3123', elem: 'fire',      ultName: 'HELLFIRE AXE NOVA' },
+      frost:       { name: 'FROST BRUTE',      hp: 600,  atk: 28, spd: 130, reach: 130, w: 98, h: 156, color: '#396f94', elem: 'water',     ultName: 'GLACIAL CATACLYSM' },
+      shadow:      { name: 'SHADOW KNIGHT',    hp: 730,  atk: 30, spd: 220, reach: 120, w: 78, h: 144, color: '#452b63', elem: 'lightning', ultName: 'VOID RAIKIRI TEMPEST' },
+      draven:      { name: 'GENERAL DRAVEN',   hp: 890,  atk: 34, spd: 170, reach: 128, w: 88, h: 148, color: '#9e2618', elem: 'fire',      ultName: 'CRIMSON METEOR RAIN' },
+      executioner: { name: 'THE EXECUTIONER',  hp: 1090, atk: 39, spd: 145, reach: 138, w: 96, h: 158, color: '#47404f', elem: 'wind',      ultName: 'GUILLOTINE STORM' },
+      varkhan:     { name: 'LORD VARKHAN',     hp: 1520, atk: 44, spd: 185, reach: 138, w: 92, h: 156, color: '#2b1224', elem: 'lightning', ultName: 'ECLIPSE OBLIVION' }
     };
     const d = defs[bossType] || defs.ragar;
     return {
       id: 'boss_' + bossType,
-      type: bossType, name: d.name, isBoss: true,
+      type: bossType, name: d.name, isBoss: true, elem: d.elem, ultName: d.ultName,
       x, y: GROUND_Y, vx: 0, vy: 0, facing: -1,
       w: d.w, h: d.h, color: d.color,
       hp: Math.round(d.hp * scale), maxHp: Math.round(d.hp * scale),
       atk: Math.round(d.atk * scale),
-      spd: d.spd, reach: d.reach, rewardGold: 220,
-      ai: 'chase', aiTimer: 0, atkCooldown: 1.1,
+      spd: d.spd, reach: d.reach, rewardGold: 240,
+      ai: 'chase', aiTimer: 0, atkCooldown: 1.0, skillCooldown: 3.2, ultCooldown: 9.0,
       patternIdx: 0, phase: 1,
-      telegraph: null, // { kind, x, radius, timer, maxTimer }
-      vulnerable: 0,
-      hitDealt: false, animTime: 0, deathTimer: 0
+      telegraph: null, activeSkill: null,
+      vulnerable: 0, hitDealt: false, hitsTakenBurst: 0,
+      animTime: 0, deathTimer: 0
     };
   }
 
@@ -1011,117 +1442,215 @@
       e.deathTimer += dt;
       e.vx *= 0.85;
       e.x += e.vx * dt;
+      if (e.y < GROUND_Y) { e.vy += 1400 * dt; e.y = Math.min(GROUND_Y, e.y + e.vy * dt); }
       return;
     }
 
+    // Physics for launched / airborne / slammed enemies
+    if (e.y < GROUND_Y || e.vy < 0) {
+      e.vy += 1450 * dt;
+      e.y += e.vy * dt;
+      e.x = Math.max(70, Math.min(currentLevelData.arenaLength - 70, e.x + e.vx * dt));
+      e.vx *= 0.96;
+      if (e.y >= GROUND_Y) {
+        e.y = GROUND_Y;
+        if (e.vy > 360) {
+          addGroundCrack(e.x, 65, 0.8);
+          spawnParticles(e.x, GROUND_Y - 5, '#b5a28c', 10, 170, -80);
+          addShake(4, 0.12);
+        }
+        e.vy = 0;
+        if (e.ai === 'launched') {
+          e.ai = 'knockdown';
+          e.aiTimer = 0.55;
+        }
+      }
+      if (e.ai === 'launched') return;
+    }
+
     if (e.atkCooldown > 0) e.atkCooldown -= dt;
+    if (e.skillCooldown > 0) e.skillCooldown -= dt;
+    if (e.ultCooldown > 0) e.ultCooldown -= dt;
     if (e.vulnerable > 0) e.vulnerable -= dt;
 
     const dx = player.x - e.x;
     const dist = Math.abs(dx);
     const dir = dx >= 0 ? 1 : -1;
 
-    // Hit / Stagger state
+    if (e.ai === 'knockdown') {
+      e.aiTimer -= dt;
+      e.vx *= 0.82;
+      e.x += e.vx * dt;
+      if (e.aiTimer <= 0) { e.ai = 'chase'; e.hitsTakenBurst = 0; }
+      return;
+    }
+
     if (e.ai === 'hit' || e.ai === 'stagger') {
       e.aiTimer -= dt;
       e.vx *= 0.86;
-      e.x += e.vx * dt;
+      e.x = Math.max(70, Math.min(currentLevelData.arenaLength - 70, e.x + e.vx * dt));
+      if (e.aiTimer <= 0) { e.ai = 'chase'; e.blocking = false; }
+      return;
+    }
+
+    if (e.ai === 'dodge') {
+      e.aiTimer -= dt;
+      e.x = Math.max(70, Math.min(currentLevelData.arenaLength - 70, e.x + e.vx * dt));
+      if (Math.random() < 0.45) addAfterimage(e.x, e.y, e.facing, 'dodge', e.color, 0.35);
       if (e.aiTimer <= 0) {
         e.ai = 'chase';
-        e.blocking = false;
+        e.atkCooldown = 0.15; // quick counter attack after dodge!
       }
       return;
     }
 
-    // Dodge state (Fast Assassin / Shadow Knight)
-    if (e.ai === 'dodge') {
-      e.aiTimer -= dt;
-      e.x += e.vx * dt;
-      if (e.aiTimer <= 0) e.ai = 'chase';
-      return;
-    }
-
-    // Block state (Shield Guard)
     if (e.ai === 'block') {
       e.aiTimer -= dt;
-      e.vx = 0;
-      e.facing = dir;
+      e.vx = 0; e.facing = dir;
       if (e.aiTimer <= 0) { e.blocking = false; e.ai = 'chase'; }
       return;
     }
 
-    // Boss special patterns & phases
+    // Enemy / Boss Counter Attack retaliation
+    if (e.ai === 'counter_strike') {
+      e.aiTimer += dt;
+      e.facing = dir;
+      if (!e.hitDealt && e.aiTimer >= 0.22) {
+        e.hitDealt = true;
+        e.vx = dir * 320;
+        addShockwave(e.x + dir * 24, e.y - 55, 75, '#ff8066', 4);
+        if (dist < e.reach + 35 && Math.abs(player.y - e.y) < 85) {
+          damagePlayer(Math.round(e.atk * 1.25), e.x);
+        }
+      }
+      e.x = Math.max(70, Math.min(currentLevelData.arenaLength - 70, e.x + e.vx * dt));
+      e.vx *= 0.85;
+      if (e.aiTimer >= 0.48) { e.ai = 'chase'; e.hitsTakenBurst = 0; }
+      return;
+    }
+
+    // Boss phase transitions
     if (e.isBoss) {
       const ratio = e.hp / e.maxHp;
-      if (ratio < 0.6 && e.phase === 1) {
+      if (ratio < 0.65 && e.phase === 1) {
         e.phase = 2;
-        addFloatingText(e.x, e.y - 160, `${e.name} ENRAGED!`, '#ff5c5c', 22);
+        addFloatingText(e.x, e.y - 165, `${e.name} ENRAGED!`, '#ff5c5c', 22);
+        addShockwave(e.x, e.y - 60, 180, '#ff4d4d', 6);
         addShake(9, 0.35);
       }
-      if (e.type === 'varkhan' && ratio < 0.3 && e.phase === 2) {
+      if (e.type === 'varkhan' && ratio < 0.33 && e.phase === 2) {
         e.phase = 3;
-        addFloatingText(e.x, e.y - 165, 'PHASE AKHIR: DARK WRATH!', '#e87aff', 23);
+        addFloatingText(e.x, e.y - 170, 'PHASE AKHIR: DARK WRATH!', '#e87aff', 23);
+        addShockwave(e.x, e.y - 60, 220, '#d26bff', 7);
         addShake(11, 0.45);
+      }
+
+      // Boss charging Ultimate (can be countered with Player Ultimate -> ULTIMATE CLASH!)
+      if (e.ai === 'boss_ult_charge') {
+        e.aiTimer += dt;
+        e.vx = 0;
+        e.facing = dir;
+        if (Math.random() < 0.6) spawnParticles(e.x, e.y - 80, '#ff4d6d', 2, 180, -90);
+        if (e.aiTimer >= 1.35) {
+          // Unleash Boss Ultimate!
+          addShockwave(e.x, GROUND_Y - 20, 320, '#ff3355', 10);
+          addGroundCrack(e.x, 240, 1.8);
+          addShake(13, 0.45);
+          sfx.sfxSkill(e.elem, true);
+          if (Math.abs(player.x - e.x) <= 320 && player.y > GROUND_Y - 120) {
+            damagePlayer(Math.round(e.atk * 1.8), e.x);
+          }
+          e.ai = 'chase';
+          e.vulnerable = 1.1;
+          e.ultCooldown = e.phase >= 3 ? 8.0 : 11.0;
+        }
+        return;
       }
     }
 
-    // Attack execution
+    // Special Jutsu Execution (Enemies & Bosses)
+    if (e.ai === 'jutsu') {
+      e.aiTimer += dt;
+      e.vx *= 0.85;
+      if (!e.hitDealt && e.aiTimer >= 0.42) {
+        e.hitDealt = true;
+        const elemColors = { fire: '#ff6a2b', water: '#3ab5ff', lightning: '#7af0ff', wind: '#8cffb5', earth: '#e69f45' };
+        const col = elemColors[e.elem] || '#ff6b52';
+        if (e.elem === 'earth' || e.type === 'miniboss') {
+          // Uncounterable ground slam
+          addGroundCrack(e.x + dir * 70, 130, 1.3);
+          addShockwave(e.x + dir * 70, GROUND_Y - 10, 150, '#ff4769', 6);
+          addShake(8, 0.25);
+          if (Math.abs(player.x - (e.x + dir * 70)) < 150 && player.y > GROUND_Y - 95) {
+            damagePlayer(Math.round(e.atk * 1.35), e.x);
+          }
+        } else {
+          // Elemental Jutsu Projectile (CAN TRIGGER SKILL CLASH!)
+          projectiles.push({
+            from: 'enemy', ownerId: e.id,
+            x: e.x + dir * 38, y: e.y - 58,
+            vx: dir * (e.isBoss ? 470 : 410), vy: 0,
+            dmg: Math.round(e.atk * 1.25),
+            color: col, radius: e.isBoss ? 34 : 24,
+            kind: 'jutsu_orb', element: e.elem, iClass: 'clash',
+            skillRef: { name: `${e.name} Jutsu`, element: e.elem, color: col, dmg: Math.round(e.atk * 1.25) },
+            life: 2.2
+          });
+          sfx.sfxSkill(e.elem, false);
+        }
+      }
+      if (e.aiTimer >= 0.72) {
+        e.ai = 'chase';
+        e.skillCooldown = e.isBoss ? 3.2 : 4.6;
+      }
+      return;
+    }
+
+    // Standard Attack
     if (e.ai === 'attack') {
       e.aiTimer += dt;
       e.vx *= 0.85;
-      const windup = e.isBoss ? (e.phase >= 2 ? 0.42 : 0.55) : (e.type === 'heavy' ? 0.52 : 0.34);
+      const windup = e.isBoss ? (e.phase >= 2 ? 0.40 : 0.52) : (e.type === 'heavy' ? 0.50 : 0.34);
       const total = windup + 0.36;
-
-      if (e.telegraph) {
-        e.telegraph.timer += dt;
-      }
+      if (e.telegraph) e.telegraph.timer += dt;
 
       if (!e.hitDealt && e.aiTimer >= windup) {
         e.hitDealt = true;
         if (e.type === 'archer') {
           projectiles.push({
-            from: 'enemy', x: e.x + e.facing * 24, y: e.y - 58,
-            vx: e.facing * 430, vy: 0, dmg: e.atk, color: '#e3d095', radius: 9, kind: 'arrow', life: 2.2
+            from: 'enemy', ownerId: e.id,
+            x: e.x + e.facing * 24, y: e.y - 58,
+            vx: e.facing * 440, vy: 0, dmg: e.atk,
+            color: '#ff9c5e', radius: 11, kind: 'arrow', element: 'fire', iClass: 'clash', life: 2.2
           });
           sfx.sfxAttack(false);
         } else if (e.isBoss && e.telegraph) {
-          // Area / special boss attack
           const t = e.telegraph;
-          spawnParticles(t.x, GROUND_Y - 12, '#ff6842', 24, 290, -210);
-          addShake(8, 0.25);
-          sfx.sfxSkill(1);
-          if (Math.abs(player.x - t.x) <= t.radius && player.y > GROUND_Y - 90) {
+          addGroundCrack(t.x, t.radius * 0.9, 1.2);
+          addShockwave(t.x, GROUND_Y - 10, t.radius, '#ff6842', 6);
+          spawnParticles(t.x, GROUND_Y - 12, '#ff6842', 22, 290, -210);
+          addShake(9, 0.25);
+          sfx.sfxSkill(e.elem, false);
+          if (Math.abs(player.x - t.x) <= t.radius && player.y > GROUND_Y - 95) {
             damagePlayer(Math.round(e.atk * 1.35), e.x);
           }
           e.telegraph = null;
-          e.vulnerable = 0.9; // Clear punishment window for player!
+          e.vulnerable = 0.9;
         } else {
-          // Melee hit check
-          if (dist <= e.reach + 14 && Math.abs(player.y - e.y) < 75) {
+          if (dist <= e.reach + 16 && Math.abs(player.y - e.y) < 85) {
             damagePlayer(e.atk, e.x);
-          }
-          if (e.isBoss) {
-            if (e.phase >= 2 && e.patternIdx % 2 === 1) {
-              projectiles.push({
-                from: 'enemy', x: e.x + e.facing * 40, y: GROUND_Y - 38,
-                vx: e.facing * 360, vy: 0, dmg: Math.round(e.atk * 0.85),
-                color: currentLevelData.world.accent, radius: 18, kind: 'wave', life: 1.8
-              });
-            }
           }
         }
       }
-
       if (e.aiTimer >= total) {
-        e.ai = 'chase';
-        e.telegraph = null;
-        e.atkCooldown = e.isBoss ? (e.phase >= 2 ? 0.8 : 1.15) : (e.type === 'assassin' ? 0.65 : 1.1);
+        e.ai = 'chase'; e.telegraph = null;
+        e.atkCooldown = e.isBoss ? (e.phase >= 2 ? 0.75 : 1.1) : (e.type === 'assassin' ? 0.6 : 1.05);
       }
       e.x += e.vx * dt;
       return;
     }
 
-    // Patrol / Detect / Chase
+    // Patrol
     if (dist > 640 && !e.isBoss) {
       e.ai = 'patrol';
       e.vx = e.patrolDir * e.spd * 0.45;
@@ -1134,19 +1663,31 @@
     e.ai = 'chase';
     e.facing = dir;
 
-    // Reactive AI: Shield Guard blocks when player winds up close
-    if (e.type === 'shield' && dist < 130 && ['punch', 'kick', 'weaponAttack'].includes(player.state) && Math.random() < 0.08) {
-      e.ai = 'block';
-      e.blocking = true;
-      e.aiTimer = 0.75;
+    // Boss Ultimate Charge Trigger (Phase 2+)
+    if (e.isBoss && e.phase >= 2 && e.ultCooldown <= 0 && dist < 380) {
+      e.ai = 'boss_ult_charge';
+      e.aiTimer = 0;
+      e.activeSkill = { name: e.ultName, element: e.elem, color: '#ff3b5f', dmg: Math.round(e.atk * 1.75) };
+      addFloatingText(e.x, e.y - 175, `⚠ ${e.ultName}! (ULTIMATE CLASH / DODGE!)`, '#ff708d', 18);
       return;
     }
 
-    // Fast Assassin dodges occasionally
-    if (e.type === 'assassin' && dist < 120 && ['punch', 'kick'].includes(player.state) && Math.random() < 0.06) {
-      e.ai = 'dodge';
-      e.aiTimer = 0.25;
-      e.vx = -dir * 340;
+    // Enemy / Boss Jutsu usage
+    if (e.skillCooldown <= 0 && dist > 130 && dist < 440 && (e.isBoss || ['elite', 'miniboss', 'soldier'].includes(e.type))) {
+      if (e.isBoss || Math.random() < 0.03) {
+        e.ai = 'jutsu'; e.aiTimer = 0; e.hitDealt = false;
+        addFloatingText(e.x, e.y - e.h - 14, `${e.elem.toUpperCase()} JUTSU!`, '#ffd178', 13);
+        return;
+      }
+    }
+
+    // Reactive Block & Counter
+    if (e.type === 'shield' && dist < 130 && ['punch', 'kick', 'weaponAttack'].includes(player.state) && Math.random() < 0.08) {
+      e.ai = 'block'; e.blocking = true; e.aiTimer = 0.75; return;
+    }
+    if ((e.type === 'assassin' || e.type === 'elite' || e.isBoss) && dist < 130 && ['punch', 'kick'].includes(player.state) && Math.random() < 0.055) {
+      e.ai = 'dodge'; e.aiTimer = 0.24; e.vx = -dir * 360;
+      addFloatingText(e.x, e.y - e.h - 10, 'DODGE!', '#a8d5ff', 12);
       return;
     }
 
@@ -1155,27 +1696,18 @@
       if (dist < 170) e.vx = -dir * e.spd;
       else if (dist > 340) e.vx = dir * e.spd;
       else e.vx = 0;
-
       if (dist <= e.reach && e.atkCooldown <= 0) {
         e.ai = 'attack'; e.aiTimer = 0; e.hitDealt = false;
       }
     } else {
-      // Melee / Boss move & attack
       const stopDist = e.reach - 18;
-      if (dist > stopDist) {
-        e.vx = dir * e.spd * (e.isBoss && e.phase >= 2 ? 1.18 : 1);
-      } else {
-        e.vx = 0;
-      }
-
+      e.vx = dist > stopDist ? dir * e.spd * (e.isBoss && e.phase >= 2 ? 1.18 : 1) : 0;
       if (dist <= e.reach && e.atkCooldown <= 0) {
-        e.ai = 'attack';
-        e.aiTimer = 0;
-        e.hitDealt = false;
+        e.ai = 'attack'; e.aiTimer = 0; e.hitDealt = false;
         if (e.isBoss) {
           e.patternIdx++;
           if (e.patternIdx % 3 === 0) {
-            e.telegraph = { kind: 'slam', x: player.x, radius: 135, timer: 0, maxTimer: 0.65 };
+            e.telegraph = { kind: 'slam', x: player.x, radius: 140, timer: 0, maxTimer: 0.62 };
           }
         }
       }
@@ -1192,8 +1724,8 @@
     player.state = 'hit';
     player.stateTimer = 0;
     player.stagger = 0.24;
-    player.invuln = 0.35;
-    player.vx = (player.x >= sourceX ? 1 : -1) * 190;
+    player.invuln = 0.36;
+    player.vx = (player.x >= sourceX ? 1 : -1) * 210;
     player.comboCounter = 0;
     addFloatingText(player.x, player.y - 95, `-${dmg}`, '#ff5252', 18);
     spawnParticles(player.x, player.y - 50, '#ff4747', 12, 190, -90);
@@ -1233,39 +1765,61 @@
 
     if (e.blocking && atkDef.guardBreak) {
       e.blocking = false;
-      e.ai = 'stagger';
-      e.aiTimer = 0.8;
+      e.ai = 'stagger'; e.aiTimer = 0.85;
+      addShockwave(e.x, e.y - 55, 85, '#ffd166', 5);
       addFloatingText(e.x, e.y - e.h - 28, 'GUARD BROKEN!', '#ffd166', 16);
     }
 
     e.hp = Math.max(0, e.hp - dmg);
-    if (!e.isBoss || atkDef.heavy) {
+    e.hitsTakenBurst++;
+
+    // Enemy Counter-Attack after absorbing too many predictable hits!
+    if (e.hp > 0 && !atkDef.heavy && !e.isBoss && ['elite', 'shield', 'miniboss'].includes(e.type) && e.hitsTakenBurst >= 4 && Math.random() < 0.45) {
+      e.ai = 'counter_strike';
+      e.aiTimer = 0;
+      e.hitDealt = false;
+      addFloatingText(e.x, e.y - e.h - 18, 'ENEMY COUNTER!', '#ff8c66', 15);
+      return;
+    }
+
+    const pushDir = player.x <= e.x ? 1 : -1;
+    e.vx = pushDir * (e.isBoss ? (atkDef.knockback || 120) * 0.24 : (atkDef.knockback || 120));
+
+    if (atkDef.launchVy && !e.isBoss) {
+      e.vy = atkDef.launchVy;
+      e.ai = 'launched';
+    } else if (atkDef.slamDown && !e.isBoss) {
+      e.vy = 480;
+      e.ai = 'knockdown';
+      e.aiTimer = 0.7;
+      addGroundCrack(e.x, 75, 0.9);
+    } else if (atkDef.knockdown && !e.isBoss) {
+      e.ai = 'knockdown';
+      e.aiTimer = 0.7;
+    } else if (!e.isBoss || atkDef.heavy) {
       e.ai = 'hit';
       e.aiTimer = e.isBoss ? 0.14 : 0.28;
     }
-    const pushDir = player.x <= e.x ? 1 : -1;
-    e.vx = pushDir * (e.isBoss ? atkDef.knockback * 0.25 : atkDef.knockback);
 
-    // Player rewards on hit
     player.energy = Math.min(player.maxEnergy, player.energy + (atkDef.energyGain || 0));
     player.comboCounter++;
     player.comboResetTimer = 2.4;
     if (player.comboCounter > levelStats.maxCombo) levelStats.maxCombo = player.comboCounter;
 
-    // Feedback
-    hitStop = atkDef.heavy ? 0.045 : 0.022;
-    addShake(atkDef.heavy ? 6.5 : 3.2, 0.14);
+    // Cinematic Feedback
+    hitStop = atkDef.heavy ? 0.048 : 0.022;
+    addShake(atkDef.heavy ? 7 : 3.5, 0.14);
+    if (atkDef.heavy) addShockwave(e.x, e.y - e.h * 0.5, 72, crit ? '#ffe266' : '#ff9966', 4);
     sfx.sfxHit(crit);
     sfx.sfxEnemyHurt();
-    spawnParticles(e.x, e.y - e.h * 0.55, crit ? '#ffdd66' : '#ff6b57', crit ? 16 : 10, 220, -100);
+    spawnParticles(e.x, e.y - e.h * 0.55, crit ? '#ffdd66' : '#ff6b57', crit ? 18 : 11, 240, -100);
     addFloatingText(e.x + (Math.random() - 0.5) * 18, e.y - e.h - 8,
       crit ? `CRIT ${dmg}!` : `${dmg}`, crit ? '#ffe269' : '#ffffff', crit ? 20 : 16);
 
     if (atkDef.usesEnvDur && player.heldEnv) {
       player.heldEnv.dur--;
       if (player.heldEnv.dur <= 0) {
-        player.heldEnv = null;
-        player.useMainWeapon = true;
+        player.heldEnv = null; player.useMainWeapon = true;
         addFloatingText(player.x, player.y - 95, 'Senjata Rusak!', '#ff9678', 14);
       }
     }
@@ -1273,25 +1827,26 @@
     if (e.hp <= 0) {
       e.ai = 'death';
       e.deathTimer = 0;
+      e.vy = -260;
+      e.vx = pushDir * 240;
       levelStats.kills++;
-      player.energy = Math.min(player.maxEnergy, player.energy + 14);
+      player.energy = Math.min(player.maxEnergy, player.energy + 15);
       save.gold += e.rewardGold;
-      grantXP(e.isBoss ? 120 : 24);
-      spawnParticles(e.x, e.y - 45, '#ffaa5e', 18, 250, -140);
-
-      // Enemy drops weapon occasionally
-      if (!e.isBoss && Math.random() < 0.32) {
-        envItems.push({ type: 'blade', x: e.x, y: GROUND_Y });
-      }
+      grantXP(e.isBoss ? 120 : 25);
+      spawnParticles(e.x, e.y - 45, '#ffaa5e', 20, 270, -160);
       if (e.isBoss) {
+        triggerSlowMo(0.24, 0.6);
+        addShockwave(e.x, e.y - 60, 260, '#ffd46b', 9);
         activeBoss = null;
-        onLevelCompleted();
+        setTimeout(() => onLevelCompleted(), 750);
+      } else if (Math.random() < 0.32) {
+        envItems.push({ type: 'blade', x: e.x, y: GROUND_Y });
       }
     }
   }
 
   // =========================================================
-  // 8. LEVEL LOADING, MISSIONS & CHECKPOINTS
+  // 9. LEVEL LOADING, MISSIONS & CHECKPOINTS
   // =========================================================
   function startLevel(lvlNum, fromCheckpoint = false) {
     currentLevelData = LEVELS[lvlNum - 1];
@@ -1304,28 +1859,23 @@
     player = createPlayer(startX);
     if (fromCheckpoint && save.checkpoint && save.checkpoint.level === lvlNum) {
       player.hp = Math.max(Math.round(player.maxHp * 0.65), save.checkpoint.hp || player.maxHp);
-      player.energy = save.checkpoint.energy || 40;
+      player.energy = save.checkpoint.energy || 45;
       checkpointReached = true;
     } else {
       checkpointReached = false;
     }
 
-    enemies = [];
-    projectiles = [];
-    envItems = [];
-    interactables = [];
-    particles = [];
-    floatingTexts = [];
-    activeBoss = null;
-    levelStats = { kills: 0, maxCombo: 0 };
+    enemies = []; projectiles = []; envItems = []; interactables = [];
+    particles = []; shockwaves = []; groundCracks = []; afterimages = [];
+    floatingTexts = []; activeBoss = null; clashState = null;
+    camZoom = 1.0; targetCamZoom = 1.0; timeScale = 1.0; slowMoTimer = 0;
+    levelStats = { kills: 0, maxCombo: 0, clashesWon: 0 };
 
-    // Determine starting wave index based on startX
     activeWaveIndex = 0;
     while (activeWaveIndex < currentLevelData.waves.length && currentLevelData.waves[activeWaveIndex].triggerX < startX - 50) {
       activeWaveIndex++;
     }
 
-    // Spawn environmental weapons throughout arena
     const weaponKeys = Object.keys(ENV_WEAPON_TYPES).filter(k => k !== 'blade');
     const propCount = 4 + (lvlNum % 3);
     for (let i = 0; i < propCount; i++) {
@@ -1336,23 +1886,13 @@
       });
     }
 
-    // Hidden Treasure Chest
     interactables.push({
-      kind: 'chest',
-      x: Math.floor(currentLevelData.arenaLength * 0.68),
-      y: GROUND_Y,
-      gold: 40 + lvlNum * 12,
-      mat: 1 + (lvlNum % 2),
-      done: false
+      kind: 'chest', x: Math.floor(currentLevelData.arenaLength * 0.68), y: GROUND_Y,
+      gold: 40 + lvlNum * 12, mat: 1 + (lvlNum % 2), done: false
     });
 
-    // Mission-specific interactables
     if (currentLevelData.missionType === 'barricade') {
-      interactables.push({
-        kind: 'barricade',
-        x: Math.floor(currentLevelData.arenaLength * 0.58),
-        y: GROUND_Y, hp: 70 + lvlNum * 10, maxHp: 70 + lvlNum * 10, done: false
-      });
+      interactables.push({ kind: 'barricade', x: Math.floor(currentLevelData.arenaLength * 0.58), y: GROUND_Y, hp: 70 + lvlNum * 10, maxHp: 70 + lvlNum * 10, done: false });
     } else if (currentLevelData.missionType === 'key_gate') {
       interactables.push({ kind: 'key', x: Math.floor(currentLevelData.arenaLength * 0.44), y: GROUND_Y, done: false });
       interactables.push({ kind: 'gate', x: currentLevelData.arenaLength - 210, y: GROUND_Y, done: false });
@@ -1360,10 +1900,7 @@
       interactables.push({ kind: 'prisoner', x: Math.floor(currentLevelData.arenaLength * 0.62), y: GROUND_Y, done: false });
     }
 
-    // Weather particles
     initWeather(currentLevelData.world.weather);
-
-    // Spawn initial wave immediately near start
     spawnNextWaveIfReady(true);
 
     cameraX = Math.max(0, player.x - W * 0.35);
@@ -1376,8 +1913,7 @@
     const count = type === 'rain' ? 95 : 55;
     for (let i = 0; i < count; i++) {
       weatherParticles.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
+        x: Math.random() * W, y: Math.random() * H,
         vx: type === 'rain' ? -110 : (Math.random() - 0.5) * 45,
         vy: type === 'rain' ? 620 : type === 'embers' ? -(40 + Math.random() * 60) : 55 + Math.random() * 55,
         size: type === 'rain' ? 12 : 2 + Math.random() * 3.5
@@ -1396,7 +1932,6 @@
         activeWaveIndex++;
       }
     }
-    // Boss spawn at end of boss level
     if (currentLevelData.isBossLevel && !activeBoss && player.x >= currentLevelData.arenaLength - 760) {
       const aliveEnemies = enemies.filter(e => e.ai !== 'death').length;
       if (aliveEnemies === 0 && activeWaveIndex >= currentLevelData.waves.length) {
@@ -1410,17 +1945,12 @@
   }
 
   function checkLevelCompletion() {
-    if (currentLevelData.isBossLevel) return; // handled on boss death
+    if (currentLevelData.isBossLevel) return;
     if (activeWaveIndex < currentLevelData.waves.length) return;
     if (enemies.some(e => e.ai !== 'death')) return;
-
-    // Check mission interactables
-    const blocker = interactables.find(o => !o.done && (o.kind === 'barricade' || o.kind === 'gate' || o.kind === 'prisoner'));
+    const blocker = interactables.find(o => !o.done && ['barricade', 'gate', 'prisoner'].includes(o.kind));
     if (blocker) return;
-
-    if (player.x >= currentLevelData.arenaLength - 260) {
-      onLevelCompleted();
-    }
+    if (player.x >= currentLevelData.arenaLength - 260) onLevelCompleted();
   }
 
   function onLevelCompleted() {
@@ -1441,10 +1971,7 @@
     } else if ([5, 10, 15, 20].includes(lvl) && !save.worldCutscenesSeen[currentLevelData.world.id]) {
       save.worldCutscenesSeen[currentLevelData.world.id] = true;
       saveGame();
-      worldCutsceneInfo = {
-        world: currentLevelData.world,
-        nextWorld: WORLDS[currentLevelData.world.id]
-      };
+      worldCutsceneInfo = { world: currentLevelData.world, nextWorld: WORLDS[currentLevelData.world.id] };
       screenMode = 'world_cutscene';
       sfx.setBGM('story');
     } else {
@@ -1454,23 +1981,32 @@
   }
 
   // =========================================================
-  // 9. UPDATE LOOP
+  // 10. UPDATE LOOP
   // =========================================================
-  function update(dt) {
-    globalTime += dt;
+  function update(rawDt) {
+    globalTime += rawDt;
 
     if (screenMode === 'intro') {
-      introFade = Math.min(1, introFade + dt * 1.4);
-      if (justPressed['Space'] || justPressed['Enter']) {
-        advanceIntro();
-      }
+      introFade = Math.min(1, introFade + rawDt * 1.4);
+      if (justPressed['Space'] || justPressed['Enter']) advanceIntro();
       clearJustPressed();
       return;
     }
 
     if (screenMode === 'boss_intro') {
-      bossIntroTimer -= dt;
+      bossIntroTimer -= rawDt;
       if (bossIntroTimer <= 0) screenMode = 'playing';
+      clearJustPressed();
+      return;
+    }
+
+    if (screenMode === 'skill_clash') {
+      camZoom += (targetCamZoom - camZoom) * Math.min(1, rawDt * 10);
+      updateSkillClash(rawDt);
+      for (const p of particles) { p.life -= rawDt; p.vy += p.grav * rawDt; p.x += p.vx * rawDt; p.y += p.vy * rawDt; }
+      particles = particles.filter(p => p.life > 0);
+      for (const sw of shockwaves) { sw.life -= rawDt; sw.r += (sw.maxR - sw.r) * Math.min(1, rawDt * 10); }
+      shockwaves = shockwaves.filter(sw => sw.life > 0);
       clearJustPressed();
       return;
     }
@@ -1480,72 +2016,72 @@
       return;
     }
 
+    // Slow motion & Camera zoom smooth recovery
+    if (slowMoTimer > 0) {
+      slowMoTimer -= rawDt;
+      if (slowMoTimer <= 0) timeScale = 1.0;
+    }
+    if (speedLinesTimer > 0) speedLinesTimer = Math.max(0, speedLinesTimer - rawDt);
+    camZoom += (targetCamZoom - camZoom) * Math.min(1, rawDt * 8);
+    if (Math.abs(targetCamZoom - 1.0) > 0.01 && slowMoTimer <= 0 && !['skill3', 'skill_slam'].includes(player?.state)) {
+      targetCamZoom += (1.0 - targetCamZoom) * Math.min(1, rawDt * 4.5);
+    }
+
     if (hitStop > 0) {
-      hitStop -= dt;
+      hitStop -= rawDt;
       clearJustPressed();
       return;
     }
 
+    const dt = rawDt * timeScale;
+
     if (shakeTime > 0) {
-      shakeTime -= dt;
+      shakeTime -= rawDt;
       if (shakeTime <= 0) shakeMag = 0;
     }
-    if (wrathOverlay > 0) wrathOverlay = Math.max(0, wrathOverlay - dt);
+    if (wrathOverlay > 0) wrathOverlay = Math.max(0, wrathOverlay - rawDt);
 
-    // Player update
     updatePlayer(dt);
-
-    // Spawn waves & checkpoints
     spawnNextWaveIfReady(false);
+
     if (!checkpointReached && player.x >= currentLevelData.checkpointX) {
       checkpointReached = true;
-      save.checkpoint = {
-        level: currentLevelData.level,
-        x: currentLevelData.checkpointX,
-        hp: player.hp,
-        energy: player.energy
-      };
+      save.checkpoint = { level: currentLevelData.level, x: currentLevelData.checkpointX, hp: player.hp, energy: player.energy };
       saveGame();
       addFloatingText(player.x, player.y - 120, 'CHECKPOINT TERCAPAI!', '#75ffaf', 18);
       sfx.sfxPickup();
     }
 
-    // Enemies update
     for (const e of enemies) updateEnemyAI(e, dt);
     enemies = enemies.filter(e => !(e.ai === 'death' && e.deathTimer > 1.0));
 
-    // Projectiles update
     updateProjectiles(dt);
 
-    // Particles & floating texts
-    for (const p of particles) {
-      p.life -= dt;
-      p.vy += p.grav * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-    }
+    for (const p of particles) { p.life -= dt; p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     particles = particles.filter(p => p.life > 0);
 
-    for (const ft of floatingTexts) {
-      ft.life -= dt;
-      ft.y += ft.vy * dt;
-    }
+    for (const sw of shockwaves) { sw.life -= dt; sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11); }
+    shockwaves = shockwaves.filter(sw => sw.life > 0);
+
+    for (const ai of afterimages) ai.life -= dt;
+    afterimages = afterimages.filter(ai => ai.life > 0);
+
+    for (const gc of groundCracks) gc.life -= dt;
+    groundCracks = groundCracks.filter(gc => gc.life > 0);
+
+    for (const ft of floatingTexts) { ft.life -= dt; ft.y += ft.vy * dt; }
     floatingTexts = floatingTexts.filter(ft => ft.life > 0);
 
-    // Weather
-    const wType = currentLevelData.world.weather;
     for (const wp of weatherParticles) {
-      wp.x += wp.vx * dt;
-      wp.y += wp.vy * dt;
+      wp.x += wp.vx * dt; wp.y += wp.vy * dt;
       if (wp.y > H) { wp.y = -10; wp.x = Math.random() * W; }
       if (wp.y < -15) { wp.y = H + 5; wp.x = Math.random() * W; }
       if (wp.x < -15) wp.x = W + 10;
       if (wp.x > W + 15) wp.x = -10;
     }
 
-    // Smooth camera
     const targetCam = Math.max(0, Math.min(currentLevelData.arenaLength - W, player.x - W * 0.38));
-    cameraX += (targetCam - cameraX) * Math.min(1, dt * 8);
+    cameraX += (targetCam - cameraX) * Math.min(1, rawDt * 8);
 
     checkLevelCompletion();
     clearJustPressed();
@@ -1559,21 +2095,27 @@
       player.comboResetTimer -= dt;
       if (player.comboResetTimer <= 0) player.comboCounter = 0;
     }
-    for (const k of Object.keys(player.skillCD)) {
-      if (player.skillCD[k] > 0) player.skillCD[k] = Math.max(0, player.skillCD[k] - dt);
+    for (let i = 0; i < 3; i++) {
+      if (player.skillCD[i] > 0) player.skillCD[i] = Math.max(0, player.skillCD[i] - dt);
     }
 
     triggerPlayerMoveOrSkill();
 
-    const isAttacking = ['punch', 'kick', 'counter', 'skill1', 'skill2', 'skill3', 'weaponAttack'].includes(player.state);
+    const isAttacking = [
+      'punch', 'kick', 'counter', 'weaponAttack', 'air_punch', 'air_kick', 'launcher', 'sweep',
+      'skill1', 'skill2', 'skill3', 'skill_cast', 'skill_blitz', 'skill_flurry', 'skill_slam'
+    ].includes(player.state);
+
+    // Motion blur afterimages on high-velocity moves
+    if (['dodge', 'run', 'skill_blitz', 'skill_flurry', 'counter', 'air_kick'].includes(player.state) && Math.random() < 0.5) {
+      const col = player.activeSkillCtx?.skill?.color || '#72b8ff';
+      addAfterimage(player.x, player.y, player.facing, player.state, col, 0.42);
+    }
 
     if (player.state === 'dodge') {
       player.stateTimer += dt;
       player.x += player.vx * dt;
-      if (player.stateTimer >= 0.28) {
-        player.state = 'idle';
-        player.vx = 0;
-      }
+      if (player.stateTimer >= 0.28) { player.state = 'idle'; player.vx = 0; }
     } else if (player.state === 'hit') {
       player.stateTimer += dt;
       player.stagger -= dt;
@@ -1590,24 +2132,29 @@
       player.vx *= 0.86;
       player.x += player.vx * dt;
 
-      // Active hit frame window!
       if (player.stateTimer >= def.activeStart && player.stateTimer <= def.activeEnd) {
-        if (def.multiHitTicks) {
-          const tickSpan = (def.activeEnd - def.activeStart) / def.multiHitTicks;
-          const curTick = Math.floor((player.stateTimer - def.activeStart) / tickSpan);
-          applyActiveHitbox(def, curTick);
-        } else {
-          applyActiveHitbox(def, 0);
+        if (def.onActiveOnce && !def._onceDone) {
+          def._onceDone = true;
+          def.onActiveOnce();
+        }
+        if (def.reach > 0) {
+          if (def.multiHitTicks) {
+            const tickSpan = (def.activeEnd - def.activeStart) / def.multiHitTicks;
+            const curTick = Math.floor((player.stateTimer - def.activeStart) / tickSpan);
+            applyActiveHitbox(def, curTick);
+          } else {
+            applyActiveHitbox(def, 0);
+          }
         }
       }
 
       if (player.stateTimer >= def.duration) {
-        player.state = 'idle';
+        player.state = player.onGround ? 'idle' : 'jump';
         player.attackDef = null;
-        if (player.comboChain) player.comboWindow = 0.42;
+        player.activeSkillCtx = null;
+        if (player.comboChain) player.comboWindow = 0.44;
       }
     } else if (player.state !== 'death') {
-      // Standard movement
       const moveL = keys['KeyA'];
       const moveR = keys['KeyD'];
       player.crouching = !!keys['KeyS'] && player.onGround;
@@ -1620,9 +2167,9 @@
         const dir = moveR ? 1 : -1;
         player.facing = dir;
         player.moveHoldTime += dt;
-        const speed = player.moveHoldTime > 0.35 ? 320 : 200;
+        const speed = player.moveHoldTime > 0.34 ? 335 : 205;
         player.vx = dir * speed;
-        if (player.onGround) player.state = player.moveHoldTime > 0.35 ? 'run' : 'walk';
+        if (player.onGround) player.state = player.moveHoldTime > 0.34 ? 'run' : 'walk';
       } else {
         player.vx = 0;
         player.moveHoldTime = 0;
@@ -1630,28 +2177,34 @@
       }
 
       if (justPressed['KeyW'] && player.onGround && !player.crouching) {
-        player.vy = -590;
+        player.vy = -610;
         player.onGround = false;
         player.state = 'jump';
-        spawnParticles(player.x, GROUND_Y, '#b5a898', 6, 90, -30);
+        spawnParticles(player.x, GROUND_Y, '#b5a898', 7, 100, -40);
       }
 
       player.x += player.vx * dt;
     }
 
-    // Gravity
     if (!player.onGround) {
       player.vy += 1450 * dt;
       player.y += player.vy * dt;
       if (player.y >= GROUND_Y) {
         player.y = GROUND_Y;
+        if (player.state === 'air_kick') {
+          addGroundCrack(player.x + player.facing * 25, 80, 0.9);
+          addShockwave(player.x + player.facing * 25, GROUND_Y - 6, 85, '#ffd27d', 4);
+          spawnParticles(player.x, GROUND_Y, '#c9b69b', 10, 160, -80);
+        }
         player.vy = 0;
         player.onGround = true;
-        if (player.state === 'jump') player.state = 'idle';
+        if (player.state === 'jump' || player.state === 'air_punch' || player.state === 'air_kick') {
+          player.state = 'idle';
+          player.attackDef = null;
+        }
       }
     }
 
-    // Arena & Gate collision bounds
     let maxX = currentLevelData.arenaLength - 65;
     const gate = interactables.find(o => (o.kind === 'gate' || o.kind === 'barricade') && !o.done);
     if (gate) maxX = Math.min(maxX, gate.x - 36);
@@ -1659,7 +2212,19 @@
   }
 
   function applyActiveHitbox(def, tick) {
-    // Hit enemies
+    // Check if melee/dash skill collides with an enemy projectile (Counter / Clash!)
+    if (def.skillRef) {
+      for (const p of projectiles) {
+        if (p.from === 'enemy' && p.life > 0 && Math.abs(p.x - player.x) <= def.reach + p.radius) {
+          evaluateSkillCollision(
+            { x: player.x, y: player.y - 55, dmg: getPlayerStats().baseAtk * def.mult, color: def.skillRef.color, element: def.element, iClass: def.iClass, skillRef: def.skillRef, tierRef: def.tierRef, life: 1 },
+            p
+          );
+          if (screenMode === 'skill_clash') return;
+        }
+      }
+    }
+
     for (const e of enemies) {
       if (e.ai === 'death') continue;
       const key = `${e.id}_${tick}`;
@@ -1668,22 +2233,21 @@
       const dx = e.x - player.x;
       const inRange = def.bothSides
         ? Math.abs(dx) <= def.reach + e.w * 0.4
-        : (dx * player.facing >= -18 && dx * player.facing <= def.reach + e.w * 0.4);
+        : (dx * player.facing >= -20 && dx * player.facing <= def.reach + e.w * 0.4);
+      const yDist = Math.abs((e.y - e.h * 0.5) - (player.y - 50));
 
-      if (inRange && Math.abs(e.y - player.y) < 110) {
+      if (inRange && yDist < 125) {
         player.hitIds.add(key);
         damageEnemy(e, def);
       }
     }
-    // Hit Barricade
     for (const obj of interactables) {
       if (obj.done || obj.kind !== 'barricade') continue;
       const key = `bar_${tick}`;
       if (player.hitIds.has(key)) continue;
       if (Math.abs(obj.x - player.x) <= def.reach + 35) {
         player.hitIds.add(key);
-        const dmg = Math.round(getPlayerStats().baseAtk * def.mult);
-        obj.hp -= dmg;
+        obj.hp -= Math.round(getPlayerStats().baseAtk * def.mult);
         spawnParticles(obj.x, GROUND_Y - 40, '#a37143', 10, 170, -100);
         sfx.sfxHit(false);
         if (obj.hp <= 0) {
@@ -1695,21 +2259,49 @@
   }
 
   function updateProjectiles(dt) {
+    // Check projectile-vs-projectile Skill Clashes!
+    for (let i = 0; i < projectiles.length; i++) {
+      const a = projectiles[i];
+      if (a.life <= 0 || a.from !== 'player' || a.kind !== 'jutsu_orb') continue;
+      for (let j = 0; j < projectiles.length; j++) {
+        const b = projectiles[j];
+        if (b.life <= 0 || b.from !== 'enemy') continue;
+        if (Math.abs(a.x - b.x) < a.radius + b.radius + 14 && Math.abs(a.y - b.y) < 60) {
+          evaluateSkillCollision(a, b);
+          if (screenMode === 'skill_clash') return;
+        }
+      }
+    }
+
     for (const p of projectiles) {
+      if (p.life <= 0) continue;
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+
+      if (p.kind === 'jutsu_orb' && Math.random() < 0.7) {
+        spawnParticles(p.x, p.y, p.color, 1, 90, 0);
+      }
+
       if (p.from === 'enemy') {
         const hurtTop = player.crouching ? player.y - 52 : player.y - 92;
         if (Math.abs(p.x - player.x) < 26 + p.radius && p.y >= hurtTop && p.y <= player.y) {
           damagePlayer(p.dmg, p.x);
+          addShockwave(p.x, p.y, 75, p.color, 4);
           p.life = 0;
         }
       } else {
         for (const e of enemies) {
           if (e.ai === 'death') continue;
-          if (Math.abs(p.x - e.x) < e.w * 0.5 + p.radius && Math.abs(p.y - (e.y - e.h * 0.5)) < 55) {
-            damageEnemy(e, { mult: 1, bonusFlat: p.dmg, knockback: 180, heavy: true, energyGain: 10 });
+          if (Math.abs(p.x - e.x) < e.w * 0.5 + p.radius && Math.abs(p.y - (e.y - e.h * 0.5)) < 68) {
+            addShockwave(p.x, p.y, p.radius * 2.4, p.color, 6);
+            spawnParticles(p.x, p.y, p.color, 20, 280, -120);
+            addShake(6.5, 0.16);
+            damageEnemy(e, {
+              mult: 1, bonusFlat: p.dmg,
+              knockback: 310, launchVy: p.element === 'wind' ? -280 : -140,
+              heavy: true, guardBreak: p.element === 'water', energyGain: 8
+            });
             p.life = 0;
             break;
           }
@@ -1724,65 +2316,74 @@
   }
 
   // =========================================================
-  // 10. 2D SEMI-REALISTIC ILLUSTRATED RENDERING
+  // 11. 2D ANIME-STYLE CINEMATIC RENDERING
   // =========================================================
   function render() {
     ctx.clearRect(0, 0, W, H);
 
-    if (screenMode === 'intro') {
-      renderIntroCinematic();
-      return;
-    }
-
-    if (screenMode === 'world_cutscene') {
-      renderWorldCutscene();
-      return;
-    }
+    if (screenMode === 'intro') { renderIntroCinematic(); return; }
+    if (screenMode === 'world_cutscene') { renderWorldCutscene(); return; }
 
     ctx.save();
     if (shakeTime > 0) {
       ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
     }
 
-    // 1. Hand-painted style layered background
+    // Dynamic Camera Zoom Transform
+    if (camZoom !== 1.0) {
+      const fx = Math.max(0, Math.min(W, camFocusX - cameraX));
+      const fy = Math.max(120, Math.min(H - 120, camFocusY));
+      ctx.translate(fx, fy);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-fx, -fy);
+    }
+
     renderEnvironment(currentLevelData);
 
     ctx.save();
     ctx.translate(-cameraX, 0);
 
-    // 2. Checkpoint banner & End Portal
+    renderGroundCracks();
     renderArenaMarkers();
-
-    // 3. Interactables & Environmental Weapons
     renderInteractables();
     renderEnvItems();
 
-    // 4. Enemies & Bosses
+    // Motion Blur Afterimages
+    for (const ai of afterimages) renderAfterimage(ai);
+
+    // Enemies & Bosses
     for (const e of enemies) renderCharacterOrBoss(e);
 
-    // 5. Player (Arka)
+    // Arka
     renderArka(player);
 
-    // 6. Projectiles & Particles & Floating Texts
+    // Projectiles, Shockwaves, Particles, Floating Texts
     renderProjectiles();
+    renderShockwaves();
     renderParticles();
     renderFloatingTexts();
 
-    ctx.restore();
-
-    // 7. Atmospheric Weather & Wrath Lighting
-    renderWeather();
-    if (wrathOverlay > 0) {
-      ctx.fillStyle = `rgba(30, 5, 10, ${wrathOverlay * 0.6})`;
-      ctx.fillRect(0, 0, W, H);
+    // Skill Clash Center Energy Sphere!
+    if (screenMode === 'skill_clash' && clashState) {
+      renderClashBattleVisuals(clashState);
     }
 
     ctx.restore();
 
-    // 8. Action Game HUD
+    renderWeather();
+    if (wrathOverlay > 0) {
+      ctx.fillStyle = `rgba(22, 4, 12, ${wrathOverlay * 0.65})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (speedLinesTimer > 0 || screenMode === 'skill_clash') {
+      renderAnimeSpeedLines();
+    }
+
+    ctx.restore();
+
     renderHUD();
 
-    // 9. Overlays (Boss Intro, Pause, Gameover, Clear, Victory)
+    if (screenMode === 'skill_clash' && clashState) renderClashHUD(clashState);
     if (screenMode === 'boss_intro') renderBossIntroBanner();
     if (screenMode === 'paused') renderPauseOverlay();
     if (screenMode === 'gameover') renderGameOverOverlay();
@@ -1792,14 +2393,12 @@
 
   function renderEnvironment(lvlData) {
     const w = lvlData.world;
-    // Sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
     sky.addColorStop(0, w.skyTop);
     sky.addColorStop(1, w.skyBot);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, GROUND_Y);
 
-    // Moon / Sun / Volcanic Glow
     const orbX = 940 - (cameraX * 0.04) % 300;
     const orbY = 130 + (lvlData.level % 3) * 20;
     const orbGlow = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, 160);
@@ -1808,7 +2407,6 @@
     ctx.fillStyle = orbGlow;
     ctx.beginPath(); ctx.arc(orbX, orbY, 160, 0, Math.PI * 2); ctx.fill();
 
-    // Parallax Far Mountains (layer 1)
     ctx.fillStyle = 'rgba(12, 14, 22, 0.55)';
     ctx.beginPath();
     ctx.moveTo(0, GROUND_Y);
@@ -1819,7 +2417,6 @@
     }
     ctx.lineTo(W, GROUND_Y); ctx.closePath(); ctx.fill();
 
-    // Midground Architecture / Trees / Ruins (layer 2)
     ctx.fillStyle = 'rgba(18, 17, 26, 0.78)';
     const step = 180;
     const startI = Math.floor((cameraX * 0.4) / step) - 1;
@@ -1827,7 +2424,6 @@
       const sx = i * step - cameraX * 0.4;
       const seed = Math.abs(Math.sin(i * 19.3 + lvlData.bgSeed));
       if (w.id === 1) {
-        // Burned village roofs & beams
         ctx.fillRect(sx + 20, GROUND_Y - 120 - seed * 50, 95, 130 + seed * 50);
         ctx.beginPath();
         ctx.moveTo(sx + 10, GROUND_Y - 120 - seed * 50);
@@ -1835,47 +2431,24 @@
         ctx.lineTo(sx + 125, GROUND_Y - 120 - seed * 50);
         ctx.fill();
       } else if (w.id === 2) {
-        // Jagged ice spires
-        ctx.beginPath();
-        ctx.moveTo(sx, GROUND_Y);
+        ctx.beginPath(); ctx.moveTo(sx, GROUND_Y);
         ctx.lineTo(sx + 48, GROUND_Y - 190 - seed * 90);
-        ctx.lineTo(sx + 110, GROUND_Y);
-        ctx.fill();
+        ctx.lineTo(sx + 110, GROUND_Y); ctx.fill();
       } else if (w.id === 3) {
-        // Twisted dead trees & monoliths
         ctx.fillRect(sx + 50, GROUND_Y - 170 - seed * 70, 26, 170 + seed * 70);
         ctx.fillRect(sx + 18, GROUND_Y - 135 - seed * 40, 88, 14);
       } else if (w.id === 4) {
-        // Volcanic obsidian pillars
         ctx.fillRect(sx + 25, GROUND_Y - 210 - seed * 80, 48, 220 + seed * 80);
         ctx.fillStyle = 'rgba(255, 77, 46, 0.25)';
         ctx.fillRect(sx + 44, GROUND_Y - 195 - seed * 80, 10, 195 + seed * 80);
         ctx.fillStyle = 'rgba(18, 17, 26, 0.78)';
       } else {
-        // Castle Gothic towers & arches
         ctx.fillRect(sx + 15, GROUND_Y - 240 - seed * 70, 75, 250 + seed * 70);
         ctx.fillRect(sx + 25, GROUND_Y - 270 - seed * 70, 18, 30);
         ctx.fillRect(sx + 62, GROUND_Y - 270 - seed * 70, 18, 30);
       }
     }
 
-    // Cinematic God Rays
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (let r = 0; r < 3; r++) {
-      const rx = 200 + r * 420 - (cameraX * 0.2) % 420;
-      const ray = ctx.createLinearGradient(rx, 0, rx + 180, GROUND_Y);
-      ray.addColorStop(0, 'rgba(255,220,170,0.09)');
-      ray.addColorStop(1, 'rgba(255,220,170,0)');
-      ctx.fillStyle = ray;
-      ctx.beginPath();
-      ctx.moveTo(rx, 0); ctx.lineTo(rx + 90, 0);
-      ctx.lineTo(rx + 290, GROUND_Y); ctx.lineTo(rx + 120, GROUND_Y);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Ground
     const grd = ctx.createLinearGradient(0, GROUND_Y, 0, H);
     grd.addColorStop(0, w.groundTop);
     grd.addColorStop(1, w.groundBot);
@@ -1885,18 +2458,35 @@
     ctx.fillRect(0, GROUND_Y, W, 3);
   }
 
+  function renderGroundCracks() {
+    for (const gc of groundCracks) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, gc.life / 2.0);
+      ctx.strokeStyle = '#120d0a';
+      ctx.lineWidth = 2.5 * gc.intensity;
+      ctx.beginPath();
+      ctx.moveTo(gc.x - gc.width * 0.5, gc.y + 4);
+      ctx.lineTo(gc.x - gc.width * 0.2, gc.y + 14);
+      ctx.lineTo(gc.x + gc.width * 0.05, gc.y + 6);
+      ctx.lineTo(gc.x + gc.width * 0.35, gc.y + 18);
+      ctx.lineTo(gc.x + gc.width * 0.5, gc.y + 5);
+      ctx.moveTo(gc.x, gc.y + 6);
+      ctx.lineTo(gc.x - 14, gc.y + 28);
+      ctx.moveTo(gc.x + 12, gc.y + 8);
+      ctx.lineTo(gc.x + 26, gc.y + 32);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function renderArenaMarkers() {
-    // Checkpoint Banner
     const cx = currentLevelData.checkpointX;
     ctx.fillStyle = checkpointReached ? '#58e390' : '#7a8299';
     ctx.fillRect(cx - 4, GROUND_Y - 95, 8, 95);
     ctx.beginPath();
-    ctx.moveTo(cx + 4, GROUND_Y - 92);
-    ctx.lineTo(cx + 52, GROUND_Y - 76);
-    ctx.lineTo(cx + 4, GROUND_Y - 58);
+    ctx.moveTo(cx + 4, GROUND_Y - 92); ctx.lineTo(cx + 52, GROUND_Y - 76); ctx.lineTo(cx + 4, GROUND_Y - 58);
     ctx.fill();
 
-    // Exit Portal (when non-boss level clear ready)
     if (!currentLevelData.isBossLevel) {
       const ex = currentLevelData.arenaLength - 130;
       const g = ctx.createRadialGradient(ex, GROUND_Y - 65, 8, ex, GROUND_Y - 65, 65);
@@ -1904,9 +2494,7 @@
       g.addColorStop(1, 'rgba(255, 160, 60, 0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(ex, GROUND_Y - 65, 65, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f5d284';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f5d284'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('EXIT', ex, GROUND_Y - 125);
     }
   }
@@ -1950,14 +2538,12 @@
       ctx.translate(it.x, it.y - 10);
       ctx.fillStyle = info.color;
       if (it.type === 'kayu') ctx.fillRect(-20, -6, 40, 10);
-      else if (it.type === 'tong') { ctx.fillRect(-14, -30, 28, 34); }
-      else if (it.type === 'peti') { ctx.fillRect(-16, -24, 32, 28); }
-      else if (it.type === 'botol') { ctx.fillRect(-6, -18, 12, 20); }
-      else { ctx.fillRect(-16, -3, 32, 6); }
+      else if (it.type === 'tong') ctx.fillRect(-14, -30, 28, 34);
+      else if (it.type === 'peti') ctx.fillRect(-16, -24, 32, 28);
+      else if (it.type === 'botol') ctx.fillRect(-6, -18, 12, 20);
+      else ctx.fillRect(-16, -3, 32, 6);
       ctx.restore();
-      if (Math.abs(it.x - player.x) < 75) {
-        drawPrompt(it.x, it.y - 45, `[E] PICK UP (${info.name})`);
-      }
+      if (Math.abs(it.x - player.x) < 75) drawPrompt(it.x, it.y - 45, `[E] PICK UP (${info.name})`);
     }
   }
 
@@ -1966,13 +2552,22 @@
     ctx.font = 'bold 12px sans-serif';
     const w = ctx.measureText(label).width + 18;
     ctx.fillStyle = 'rgba(10,12,18,0.86)';
-    ctx.strokeStyle = '#e5b864';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#e5b864'; ctx.lineWidth = 1.5;
     ctx.fillRect(x - w / 2, y - 16, w, 22);
     ctx.strokeRect(x - w / 2, y - 16, w, 22);
-    ctx.fillStyle = '#ffe5a3';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe5a3'; ctx.textAlign = 'center';
     ctx.fillText(label, x, y - 1);
+    ctx.restore();
+  }
+
+  function renderAfterimage(ai) {
+    ctx.save();
+    ctx.globalAlpha = (ai.life / ai.maxLife) * ai.alpha;
+    ctx.translate(ai.x, ai.y);
+    ctx.scale(ai.facing, 1);
+    ctx.fillStyle = ai.color;
+    ctx.fillRect(-14, -76, 28, 46);
+    ctx.beginPath(); ctx.arc(2, -89, 11, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -1980,74 +2575,111 @@
     const st = getPlayerStats();
     ctx.save();
     ctx.translate(p.x, p.y);
-    if (p.invuln > 0 && Math.floor(globalTime * 22) % 2 === 0) ctx.globalAlpha = 0.55;
+    if (p.invuln > 0 && Math.floor(globalTime * 22) % 2 === 0) ctx.globalAlpha = 0.6;
 
-    // Ground shadow
+    // Ground shadow (shrinks when jumping)
+    const shadowScale = Math.max(0.4, 1 - (GROUND_Y - p.y) / 280);
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
-    ctx.beginPath(); ctx.ellipse(0, 0, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, GROUND_Y - p.y, 26 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Anime Max-Energy / High-Combo Character Aura
+    if (p.energy >= p.maxEnergy * 0.78 || p.comboCounter >= 6 || p.activeSkillCtx) {
+      const auraCol = p.activeSkillCtx?.skill?.color || '#4eb8ff';
+      const pulse = 44 + Math.sin(globalTime * 14) * 7;
+      const ag = ctx.createRadialGradient(0, -52, 8, 0, -52, pulse);
+      ag.addColorStop(0, auraCol + '55');
+      ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(0, -52, pulse, 0, Math.PI * 2); ctx.fill();
+    }
 
     ctx.scale(p.facing, 1);
 
     const t = p.animTime;
     const isMoving = p.state === 'walk' || p.state === 'run';
-    const legSwing = isMoving ? Math.sin(t * (p.state === 'run' ? 16 : 9)) * (p.state === 'run' ? 22 : 13) : 0;
-    const bob = p.state === 'idle' ? Math.sin(t * 3.5) * 2.5 : isMoving ? Math.abs(Math.sin(t * 10)) * -4 : 0;
-    const crouchY = p.state === 'crouch' ? 26 : 0;
+    const def = p.attackDef;
+    const atkProg = def ? Math.min(1, p.stateTimer / def.duration) : 0;
+    const inAnticipation = def && p.stateTimer < def.anticipationEnd;
+    const inActive = def && p.stateTimer >= def.activeStart && p.stateTimer <= def.activeEnd;
 
-    if (p.state === 'death') {
-      ctx.rotate(-Math.PI / 2);
-      ctx.translate(0, -18);
-    }
+    // Torso lean & dynamic anime posture
+    let lean = p.state === 'run' ? 0.24 : p.state === 'dodge' ? 0.38 : 0;
+    if (inAnticipation) lean = -0.22;
+    else if (inActive) lean = 0.34;
+    if (p.state === 'death') { ctx.rotate(-Math.PI / 2); ctx.translate(0, -18); }
 
-    // Flowing crimson cape
-    ctx.fillStyle = '#852222';
+    const crouchY = p.state === 'crouch' || p.state === 'sweep' ? 25 : 0;
+    const bob = p.state === 'idle' ? Math.sin(t * 3.8) * 2.5 : isMoving ? Math.abs(Math.sin(t * 11)) * -4.5 : 0;
+    const legSwing = isMoving ? Math.sin(t * (p.state === 'run' ? 17 : 10)) * (p.state === 'run' ? 24 : 14) : 0;
+
+    ctx.save();
+    ctx.translate(0, -35 + crouchY * 0.5);
+    ctx.rotate(lean);
+    ctx.translate(0, 35 - crouchY * 0.5);
+
+    // Flowing Anime Scarf & Cape
+    ctx.fillStyle = '#992222';
     ctx.beginPath();
-    ctx.moveTo(-8, -74 + bob + crouchY);
-    ctx.quadraticCurveTo(-34 - Math.abs(p.vx) * 0.05, -45 + Math.sin(t * 8) * 6, -38 - Math.abs(p.vx) * 0.07, -14 + crouchY * 0.4);
-    ctx.lineTo(-10, -25 + crouchY * 0.4);
+    ctx.moveTo(-6, -80 + bob + crouchY);
+    ctx.quadraticCurveTo(-42 - Math.abs(p.vx) * 0.08, -72 + Math.sin(t * 10) * 8, -54 - Math.abs(p.vx) * 0.1, -34 + crouchY * 0.3);
+    ctx.lineTo(-10, -32 + crouchY * 0.3);
     ctx.closePath();
     ctx.fill();
 
-    // Legs
+    // Articulated Legs
     ctx.lineWidth = 10; ctx.lineCap = 'round';
     ctx.strokeStyle = '#252a38';
     ctx.beginPath();
     ctx.moveTo(-6, -36 + crouchY * 0.6);
-    if (p.state === 'kick') ctx.lineTo(36, -54);
-    else ctx.lineTo(-10 - legSwing, -3);
+    if (p.state === 'kick' || p.state === 'air_kick') {
+      const kAng = inAnticipation ? -14 : inActive ? 46 : 22;
+      ctx.lineTo(kAng, inAnticipation ? -22 : -58);
+    } else if (p.state === 'sweep') {
+      ctx.lineTo(44, -6);
+    } else {
+      ctx.lineTo(-10 - legSwing, -3);
+    }
     ctx.stroke();
 
     ctx.beginPath();
     ctx.moveTo(6, -36 + crouchY * 0.6);
-    if (p.state === 'kick') ctx.lineTo(-6, -3);
+    if (p.state === 'kick' || p.state === 'sweep' || p.state === 'air_kick') ctx.lineTo(-8, -4);
     else ctx.lineTo(10 + legSwing, -3);
     ctx.stroke();
 
-    // Armored Torso
+    // Torso & Armor
     ctx.fillStyle = st.armorTint;
     ctx.fillRect(-15, -78 + bob + crouchY, 30, 44 - crouchY * 0.3);
-    // Gold trim / belt
     ctx.fillStyle = '#d4a857';
     ctx.fillRect(-15, -42 + bob + crouchY * 0.7, 30, 6);
-    // Pauldron
     ctx.fillStyle = '#8e9ab0';
     ctx.beginPath(); ctx.arc(0, -73 + bob + crouchY, 16, Math.PI, 0); ctx.fill();
 
-    // Head & Hair
+    // Head & Spiky Anime Hair
     ctx.fillStyle = '#eab896';
     ctx.beginPath(); ctx.arc(2, -91 + bob + crouchY, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#221c1b';
-    ctx.beginPath(); ctx.arc(0, -94 + bob + crouchY, 12.5, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
-    // Glowing determined eye
+    ctx.fillStyle = '#1f1918';
+    ctx.beginPath();
+    ctx.moveTo(-11, -93 + bob + crouchY);
+    ctx.lineTo(-15, -104 + bob + crouchY);
+    ctx.lineTo(-4, -101 + bob + crouchY);
+    ctx.lineTo(2, -107 + bob + crouchY);
+    ctx.lineTo(9, -101 + bob + crouchY);
+    ctx.lineTo(15, -94 + bob + crouchY);
+    ctx.closePath();
+    ctx.fill();
+    // Headband ribbon
+    ctx.fillStyle = '#b82828';
+    ctx.fillRect(-10, -97 + bob + crouchY, 23, 4);
     ctx.fillStyle = '#ffe5a3';
-    ctx.fillRect(6, -93 + bob + crouchY, 5, 3);
+    ctx.fillRect(6, -92 + bob + crouchY, 5, 3);
 
-    // Attack Arm & Weapon / Effects
+    // Attack Arm & Weapon with Anticipation / Impact / Recovery
     let armAngle = 0.25;
-    if (p.state === 'punch') armAngle = -0.15;
-    if (p.state === 'counter' || p.state === 'skill1') armAngle = -0.35;
-    if (p.state === 'skill2') armAngle = globalTime * 22;
-    if (p.state === 'skill3') armAngle = -1.2;
+    if (inAnticipation) armAngle = -1.65;
+    else if (inActive) armAngle = p.state === 'launcher' ? -1.1 : 0.05;
+    else if (p.state === 'skill2') armAngle = globalTime * 24;
+    else if (p.state === 'skill3' || p.state === 'skill_slam') armAngle = inAnticipation ? -2.2 : 0.75;
 
     ctx.save();
     ctx.translate(8, -70 + bob + crouchY);
@@ -2055,51 +2687,28 @@
     ctx.fillStyle = '#eab896';
     ctx.fillRect(0, -4, 24, 8);
 
-    // Weapon in hand
     if (p.heldEnv && !p.useMainWeapon) {
-      const eInfo = ENV_WEAPON_TYPES[p.heldEnv.type];
-      ctx.fillStyle = eInfo.color;
+      ctx.fillStyle = ENV_WEAPON_TYPES[p.heldEnv.type].color;
       ctx.fillRect(20, -6, 38, 12);
-    } else if (['counter', 'skill1', 'skill2', 'skill3', 'punch'].includes(p.state)) {
+    } else if (def || p.state === 'run') {
       ctx.fillStyle = '#dce6f5';
-      ctx.fillRect(20, -3, 46, 6);
+      ctx.fillRect(20, -3, 48, 6);
       ctx.fillStyle = '#d4a857';
       ctx.fillRect(18, -8, 6, 16);
     }
     ctx.restore();
 
-    // Skill Visual Auras & Slashes
-    if (p.state === 'punch' || p.state === 'counter' || p.state === 'weaponAttack') {
-      const progress = p.attackDef ? p.stateTimer / p.attackDef.duration : 0.5;
-      if (progress > 0.15 && progress < 0.8) {
-        ctx.strokeStyle = p.state === 'counter' ? '#7cf7ff' : '#ffd27d';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(28, -58, 42, -0.9, 0.9);
-        ctx.stroke();
-      }
-    }
-    if (p.state === 'skill1') {
-      ctx.strokeStyle = '#ff5436';
-      ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.arc(36, -56, 62, -1.1, 1.1); ctx.stroke();
-    }
-    if (p.state === 'skill2') {
-      const rad = SKILL_TREES.whirl.tiers[save.skillTiers.whirl - 1].radius;
-      ctx.strokeStyle = 'rgba(130, 225, 255, 0.78)';
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(0, -52, rad * 0.78, globalTime * 16, globalTime * 16 + Math.PI * 1.4); ctx.stroke();
-    }
-    if (p.state === 'skill3') {
-      const rng = SKILL_TREES.wrath.tiers[save.skillTiers.wrath - 1].range;
-      const gr = ctx.createRadialGradient(0, -40, 10, 0, -40, rng * 0.8);
-      gr.addColorStop(0, 'rgba(255, 225, 130, 0.9)');
-      gr.addColorStop(0.5, 'rgba(255, 72, 42, 0.55)');
-      gr.addColorStop(1, 'rgba(255, 50, 20, 0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.arc(0, -40, rng * 0.8, 0, Math.PI * 2); ctx.fill();
+    // Dynamic Slash Arcs
+    if (inActive && def) {
+      const arcCol = p.activeSkillCtx?.skill?.color || (p.state === 'counter' ? '#7cf7ff' : p.state === 'launcher' ? '#8cff9d' : '#ffd27d');
+      ctx.strokeStyle = arcCol;
+      ctx.lineWidth = def.heavy ? 8 : 5;
+      ctx.beginPath();
+      ctx.arc(28, -56, def.heavy ? 54 : 40, -1.0, 1.0);
+      ctx.stroke();
     }
 
+    ctx.restore();
     ctx.restore();
   }
 
@@ -2107,52 +2716,63 @@
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Boss telegraph danger zone
     if (e.isBoss && e.telegraph) {
       ctx.save();
-      ctx.translate(e.telegraph.x - e.x, 0);
+      ctx.translate(e.telegraph.x - e.x, GROUND_Y - e.y);
       const pct = Math.min(1, e.telegraph.timer / e.telegraph.maxTimer);
-      ctx.fillStyle = `rgba(255, 55, 45, ${0.15 + pct * 0.35})`;
+      ctx.fillStyle = `rgba(255, 55, 45, ${0.15 + pct * 0.38})`;
       ctx.beginPath(); ctx.ellipse(0, -2, e.telegraph.radius, 18, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ff6b52'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
     }
 
+    if (e.isBoss && e.ai === 'boss_ult_charge') {
+      const rad = 70 + Math.sin(globalTime * 22) * 14;
+      ctx.strokeStyle = '#ff385c'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -e.h * 0.5, rad, 0, Math.PI * 2); ctx.stroke();
+    }
+
     if (e.ai === 'death') {
       ctx.globalAlpha = Math.max(0, 1 - e.deathTimer);
-      ctx.rotate(Math.PI / 2);
-      ctx.translate(0, -18);
+      ctx.rotate(Math.PI / 2); ctx.translate(0, -18);
+    } else if (e.ai === 'knockdown') {
+      ctx.rotate(-Math.PI / 2); ctx.translate(0, -14);
     }
 
     // Shadow
+    const shScale = Math.max(0.35, 1 - (GROUND_Y - e.y) / 280);
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
-    ctx.beginPath(); ctx.ellipse(0, 0, e.w * 0.52, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, GROUND_Y - e.y, e.w * 0.52 * shScale, 8 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Enraged Boss Aura
+    if (e.isBoss && e.phase >= 2) {
+      const auraR = e.w * 0.85 + Math.sin(globalTime * 12) * 8;
+      const g = ctx.createRadialGradient(0, -e.h * 0.5, 12, 0, -e.h * 0.5, auraR);
+      g.addColorStop(0, 'rgba(255, 50, 70, 0.35)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, -e.h * 0.5, auraR, 0, Math.PI * 2); ctx.fill();
+    }
 
     ctx.save();
     ctx.scale(e.facing, 1);
 
     const bob = Math.sin(e.animTime * 4) * 2.5;
-    const atkTilt = e.ai === 'attack' ? 0.25 : 0;
-    ctx.rotate(atkTilt);
+    if (e.ai === 'attack' || e.ai === 'jutsu' || e.ai === 'counter_strike') ctx.rotate(0.24);
 
-    // Body / Armor
     ctx.fillStyle = e.ai === 'hit' ? '#ffffff' : e.color;
     ctx.fillRect(-e.w * 0.34, -e.h * 0.78 + bob, e.w * 0.68, e.h * 0.52);
 
-    // Legs
     ctx.fillStyle = '#1b1d26';
     const swing = Math.abs(e.vx) > 10 ? Math.sin(e.animTime * 11) * 10 : 0;
     ctx.fillRect(-e.w * 0.24 - swing * 0.3, -e.h * 0.28, 12, e.h * 0.28);
     ctx.fillRect(e.w * 0.08 + swing * 0.3, -e.h * 0.28, 12, e.h * 0.28);
 
-    // Head / Helmet
     ctx.fillStyle = e.isBoss ? '#221c26' : '#323645';
     ctx.beginPath(); ctx.arc(0, -e.h * 0.86 + bob, e.w * 0.24, 0, Math.PI * 2); ctx.fill();
-    // Glowing visor / eyes
     ctx.fillStyle = e.isBoss ? '#ff4a4a' : '#ffb366';
     ctx.fillRect(3, -e.h * 0.88 + bob, e.w * 0.14, 4);
 
-    // Boss Horns / Crown
     if (e.isBoss) {
       ctx.fillStyle = '#d4a857';
       ctx.beginPath();
@@ -2161,7 +2781,6 @@
       ctx.fill();
     }
 
-    // Weapon / Shield
     if (e.type === 'shield') {
       ctx.fillStyle = e.blocking ? '#7ec4ff' : '#6c7a94';
       ctx.fillRect(e.w * 0.25, -e.h * 0.72 + bob, 12, e.h * 0.48);
@@ -2170,17 +2789,16 @@
       ctx.beginPath(); ctx.arc(14, -e.h * 0.58 + bob, 18, -1.2, 1.2); ctx.stroke();
     } else {
       ctx.fillStyle = e.isBoss ? '#e06348' : '#b7c2d4';
-      const swingAng = e.ai === 'attack' ? 0.9 : -0.3;
+      const swingAng = (e.ai === 'attack' || e.ai === 'counter_strike') ? 0.9 : -0.3;
       ctx.save();
       ctx.translate(e.w * 0.25, -e.h * 0.62 + bob);
       ctx.rotate(swingAng);
-      ctx.fillRect(0, -4, e.isBoss ? 68 : 40, e.isBoss ? 11 : 6);
+      ctx.fillRect(0, -4, e.isBoss ? 70 : 42, e.isBoss ? 11 : 6);
       ctx.restore();
     }
 
     ctx.restore();
 
-    // Non-boss HP bar
     if (!e.isBoss && e.ai !== 'death') {
       const bw = Math.max(44, e.w);
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
@@ -2189,9 +2807,7 @@
       ctx.fillRect(-bw / 2 + 1, -e.h - 17, (bw - 2) * (e.hp / e.maxHp), 5);
     }
     if (e.vulnerable > 0) {
-      ctx.fillStyle = '#ffe56b';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe56b'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('VULNERABLE!', 0, -e.h - 28);
     }
 
@@ -2201,12 +2817,33 @@
   function renderProjectiles() {
     for (const p of projectiles) {
       ctx.save();
-      ctx.fillStyle = p.color;
-      if (p.kind === 'arrow') {
+      if (p.kind === 'jutsu_orb') {
+        const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.radius * 1.45);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.45, p.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 1.45, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 0.75, globalTime * 15, globalTime * 15 + Math.PI * 1.2); ctx.stroke();
+      } else if (p.kind === 'arrow') {
+        ctx.fillStyle = p.color;
         ctx.fillRect(p.x - 14, p.y - 2, 28, 4);
       } else {
+        ctx.fillStyle = p.color;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+    }
+  }
+
+  function renderShockwaves() {
+    for (const sw of shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = sw.lineW;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
   }
@@ -2233,13 +2870,98 @@
     ctx.globalAlpha = 1;
   }
 
+  function renderAnimeSpeedLines() {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 2;
+    const cx = W / 2, cy = H / 2;
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + Math.sin(globalTime * 20 + i) * 0.04;
+      const r1 = 360 + (i % 3) * 45;
+      const r2 = 760;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+      ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderClashBattleVisuals(cs) {
+    // Beams from Arka & Enemy meeting in the center
+    const shift = ((cs.progress - 50) / 50) * 90;
+    const cx = cs.x + shift;
+    const cy = cs.y;
+
+    ctx.save();
+    // Player energy beam
+    ctx.strokeStyle = cs.pSkill.color;
+    ctx.lineWidth = cs.isUltimate ? 26 : 16;
+    ctx.beginPath(); ctx.moveTo(player.x + 25, player.y - 58); ctx.lineTo(cx, cy); ctx.stroke();
+
+    // Enemy energy beam
+    ctx.strokeStyle = cs.eSkill.color;
+    ctx.lineWidth = cs.isUltimate ? 26 : 16;
+    ctx.beginPath(); ctx.moveTo(cs.enemy.x - 25, cs.enemy.y - 68); ctx.lineTo(cx, cy); ctx.stroke();
+
+    // Colliding core sphere
+    const coreR = (cs.isUltimate ? 78 : 54) + Math.sin(globalTime * 35) * 8;
+    const cg = ctx.createRadialGradient(cx, cy, 6, cx, cy, coreR);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.5, cs.pSkill.color);
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function renderClashHUD(cs) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 8, 14, 0.84)';
+    ctx.fillRect(W / 2 - 330, 155, 660, 145);
+    ctx.strokeStyle = cs.isUltimate ? '#ffd257' : '#73c7ff';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(W / 2 - 330, 155, 660, 145);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = cs.isUltimate ? '#ffe26a' : '#8ce0ff';
+    ctx.font = '900 22px sans-serif';
+    ctx.fillText(cs.isUltimate ? '⚡ ULTIMATE CLASH! ⚡' : '🔥 SKILL CLASH! 🔥', W / 2, 186);
+
+    // Power tug-of-war bar
+    const bx = W / 2 - 270;
+    ctx.fillStyle = '#29151c'; ctx.fillRect(bx, 198, 540, 22);
+    ctx.fillStyle = cs.eSkill.color; ctx.fillRect(bx, 198, 540, 22);
+    ctx.fillStyle = cs.pSkill.color; ctx.fillRect(bx, 198, 540 * (cs.progress / 100), 22);
+    ctx.strokeStyle = '#fff'; ctx.strokeRect(bx, 198, 540, 22);
+
+    // Precision Timing Bar
+    const tx = W / 2 - 220;
+    const ty = 236;
+    const tw = 440;
+    ctx.fillStyle = '#141926'; ctx.fillRect(tx, ty, tw, 20);
+    // Sweet spot golden zone
+    ctx.fillStyle = 'rgba(255, 215, 85, 0.72)';
+    ctx.fillRect(tx + tw * cs.sweetStart, ty, tw * (cs.sweetEnd - cs.sweetStart), 20);
+    // Moving cursor
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(tx + tw * cs.cursor - 4, ty - 4, 8, 28);
+
+    const keyLabel = cs.promptKey === 'Space' ? 'SPACE' : cs.promptKey.replace('Key', '');
+    ctx.fillStyle = '#fff3d1'; ctx.font = '800 15px sans-serif';
+    ctx.fillText(
+      cs.flashTimer > 0 ? cs.flashMsg : `Tekan [${keyLabel}] atau [J] saat garis di ZONA EMAS! (${cs.timer.toFixed(1)}s)`,
+      W / 2, 282
+    );
+    ctx.restore();
+  }
+
   function renderWeather() {
     const type = currentLevelData.world.weather;
     ctx.save();
     for (const wp of weatherParticles) {
       if (type === 'rain') {
-        ctx.strokeStyle = 'rgba(160, 195, 255, 0.38)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(160, 195, 255, 0.38)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(wp.x, wp.y); ctx.lineTo(wp.x - 4, wp.y + wp.size); ctx.stroke();
       } else if (type === 'snow') {
         ctx.fillStyle = 'rgba(235, 245, 255, 0.72)';
@@ -2256,49 +2978,37 @@
   }
 
   // =========================================================
-  // 11. ACTION GAME HUD
+  // 12. ACTION HUD
   // =========================================================
   function renderHUD() {
-    // TOP LEFT: Portrait, HP, Energy, Level
     ctx.save();
     ctx.fillStyle = 'rgba(10, 12, 18, 0.78)';
-    ctx.strokeStyle = 'rgba(212, 168, 87, 0.6)';
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(18, 16, 330, 86);
-    ctx.strokeRect(18, 16, 330, 86);
+    ctx.strokeStyle = 'rgba(212, 168, 87, 0.6)'; ctx.lineWidth = 1.5;
+    ctx.fillRect(18, 16, 330, 86); ctx.strokeRect(18, 16, 330, 86);
 
-    // Portrait circle
-    ctx.fillStyle = '#242a3d';
-    ctx.beginPath(); ctx.arc(58, 59, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#242a3d'; ctx.beginPath(); ctx.arc(58, 59, 28, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#d4a857'; ctx.stroke();
-    ctx.fillStyle = '#eab896';
-    ctx.beginPath(); ctx.arc(58, 56, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#221c1b';
-    ctx.beginPath(); ctx.arc(58, 51, 14, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#eab896'; ctx.beginPath(); ctx.arc(58, 56, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#221c1b'; ctx.beginPath(); ctx.arc(58, 51, 14, Math.PI, 0); ctx.fill();
 
-    // Level tag
     ctx.fillStyle = '#f3c874'; ctx.font = '800 12px sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(`ARKA  •  LV.${save.charLevel}   (${save.gold}G)`, 96, 35);
 
-    // HP Bar
     ctx.fillStyle = '#241416'; ctx.fillRect(96, 44, 236, 17);
     ctx.fillStyle = '#d93838'; ctx.fillRect(96, 44, 236 * (player.hp / player.maxHp), 17);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
     ctx.fillText(`HP ${player.hp} / ${player.maxHp}`, 103, 56);
 
-    // Energy Bar
     ctx.fillStyle = '#121d2b'; ctx.fillRect(96, 66, 236, 13);
     ctx.fillStyle = '#38a3ff'; ctx.fillRect(96, 66, 236 * (player.energy / player.maxEnergy), 13);
     ctx.fillStyle = '#e0f4ff'; ctx.font = 'bold 10px sans-serif';
     ctx.fillText(`ENERGY ${Math.floor(player.energy)} / ${player.maxEnergy}`, 103, 76);
 
-    // Combo Counter
     if (player.comboCounter > 1) {
       ctx.fillStyle = '#ffd569'; ctx.font = '900 28px sans-serif';
       ctx.fillText(`${player.comboCounter} HIT!`, 24, 138);
     }
 
-    // TOP RIGHT: Location, Mission, Enemy Counter
     const aliveCount = enemies.filter(e => e.ai !== 'death').length;
     const remainingWaves = Math.max(0, currentLevelData.waves.length - activeWaveIndex);
     ctx.fillStyle = 'rgba(10, 12, 18, 0.78)';
@@ -2314,7 +3024,6 @@
     ctx.fillStyle = '#9bb2d4';
     ctx.fillText(`Musuh Aktif: ${aliveCount}  |  Gelombang Sisa: ${remainingWaves}`, W - 30, 82);
 
-    // TOP CENTER: Boss HP Bar
     if (activeBoss && activeBoss.ai !== 'death') {
       const bw = 520;
       const bx = (W - bw) / 2;
@@ -2323,96 +3032,86 @@
       ctx.strokeStyle = '#d14343'; ctx.strokeRect(bx - 10, 114, bw + 20, 44);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ff9c9c'; ctx.font = '800 13px sans-serif';
-      ctx.fillText(`${activeBoss.name} (PHASE ${activeBoss.phase})`, W / 2, 130);
+      ctx.fillText(`${activeBoss.name} (PHASE ${activeBoss.phase} • ${activeBoss.elem.toUpperCase()})`, W / 2, 130);
       ctx.fillStyle = '#291014'; ctx.fillRect(bx, 136, bw, 14);
       ctx.fillStyle = '#cf2b36'; ctx.fillRect(bx, 136, bw * (activeBoss.hp / activeBoss.maxHp), 14);
     }
 
-    // BOTTOM CENTER: Skills, Weapon, Potion
-    const botW = 590;
+    // Bottom Center: 3 Customizable Skills + Weapon + Potion
+    const botW = 630;
     const botX = (W - botW) / 2;
-    const botY = H - 78;
-    ctx.fillStyle = 'rgba(10, 12, 18, 0.84)';
-    ctx.fillRect(botX, botY, botW, 64);
+    const botY = H - 80;
+    ctx.fillStyle = 'rgba(10, 12, 18, 0.85)';
+    ctx.fillRect(botX, botY, botW, 66);
     ctx.strokeStyle = 'rgba(212, 168, 87, 0.6)';
-    ctx.strokeRect(botX, botY, botW, 64);
+    ctx.strokeRect(botX, botY, botW, 66);
 
-    const skills = [
-      { key: 'U', label: 'Rage', cost: 25, cd: player.skillCD.rage },
-      { key: 'I', label: 'Whirl', cost: 45, cd: player.skillCD.whirl },
-      { key: 'O', label: 'Wrath', cost: 80, cd: player.skillCD.wrath }
-    ];
-    skills.forEach((sk, i) => {
-      const sx = botX + 14 + i * 116;
-      const ready = player.energy >= sk.cost && sk.cd <= 0;
-      ctx.fillStyle = ready ? '#2a3854' : '#181c26';
-      ctx.fillRect(sx, botY + 8, 106, 48);
-      ctx.strokeStyle = ready ? '#63b8ff' : '#3a4254';
-      ctx.strokeRect(sx, botY + 8, 106, 48);
+    const slotKeys = ['U', 'I', 'O'];
+    save.equippedSkills.forEach((skId, i) => {
+      const sk = SKILL_CATALOG[skId] || SKILL_CATALOG.rage;
+      const sx = botX + 12 + i * 128;
+      const cd = player.skillCD[i];
+      const ready = player.energy >= sk.costEnergy && cd <= 0;
+      ctx.fillStyle = ready ? '#232e47' : '#161a24';
+      ctx.fillRect(sx, botY + 8, 120, 50);
+      ctx.strokeStyle = ready ? sk.color : '#3a4254';
+      ctx.strokeRect(sx, botY + 8, 120, 50);
       ctx.textAlign = 'left';
       ctx.fillStyle = ready ? '#fff' : '#7b8499';
       ctx.font = '800 12px sans-serif';
-      ctx.fillText(`[${sk.key}] ${sk.label}`, sx + 8, botY + 26);
-      ctx.font = '600 11px sans-serif';
-      ctx.fillStyle = ready ? '#8fd1ff' : '#ff8a8a';
-      ctx.fillText(sk.cd > 0 ? `CD ${sk.cd.toFixed(1)}s` : `${sk.cost} EN`, sx + 8, botY + 45);
+      ctx.fillText(`[${slotKeys[i]}] ${sk.short}`, sx + 7, botY + 25);
+      ctx.font = '600 10px sans-serif';
+      ctx.fillStyle = ready ? sk.color : '#ff8a8a';
+      ctx.fillText(cd > 0 ? `CD ${cd.toFixed(1)}s` : `${sk.costEnergy}EN • ${sk.element.toUpperCase()}`, sx + 7, botY + 46);
     });
 
-    // Weapon Indicator
-    const wx = botX + 364;
-    ctx.fillStyle = '#241e18'; ctx.fillRect(wx, botY + 8, 134, 48);
-    ctx.strokeStyle = '#c4984d'; ctx.strokeRect(wx, botY + 8, 134, 48);
+    const wx = botX + 400;
+    ctx.fillStyle = '#241e18'; ctx.fillRect(wx, botY + 8, 138, 50);
+    ctx.strokeStyle = '#c4984d'; ctx.strokeRect(wx, botY + 8, 138, 50);
     ctx.fillStyle = '#f3c874'; ctx.font = '800 11px sans-serif';
     const wepLabel = (player.heldEnv && !player.useMainWeapon)
       ? `${ENV_WEAPON_TYPES[player.heldEnv.type].name} (${player.heldEnv.dur})`
       : getPlayerStats().weaponName;
     ctx.fillText(wepLabel.slice(0, 19), wx + 8, botY + 27);
     ctx.fillStyle = '#b9c2d6'; ctx.font = '600 10px sans-serif';
-    ctx.fillText(player.heldEnv ? '[Q] Ganti Senjata' : '[E] Pick Up Arena', wx + 8, botY + 45);
+    ctx.fillText(player.heldEnv ? '[Q] Ganti Senjata' : '[E] Pick Up Arena', wx + 8, botY + 46);
 
-    // Potion Indicator
-    const px = botX + 506;
-    ctx.fillStyle = '#182b20'; ctx.fillRect(px, botY + 8, 72, 48);
-    ctx.strokeStyle = '#55b878'; ctx.strokeRect(px, botY + 8, 72, 48);
+    const px = botX + 546;
+    ctx.fillStyle = '#182b20'; ctx.fillRect(px, botY + 8, 72, 50);
+    ctx.strokeStyle = '#55b878'; ctx.strokeRect(px, botY + 8, 72, 50);
     ctx.fillStyle = '#8affb4'; ctx.font = '800 12px sans-serif';
     ctx.fillText(`[H] x${save.potions}`, px + 8, botY + 28);
     ctx.fillStyle = '#bfe8cc'; ctx.font = '600 10px sans-serif';
-    ctx.fillText('Potion', px + 8, botY + 45);
+    ctx.fillText('Potion', px + 8, botY + 46);
 
-    // Subtle Control Bar Top-Center (Level 1)
     if (currentLevelData.level === 1 && !activeBoss) {
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(235, 226, 208, 0.72)';
+      ctx.fillStyle = 'rgba(235, 226, 208, 0.78)';
       ctx.font = '600 12px sans-serif';
-      ctx.fillText('A/D: Gerak  W: Lompat  S: Tunduk  J: Pukul  K: Tendang  L: Dodge  L+J: Counter  U/I/O: Skill  ESC: Pause/Menu', W / 2, 28);
+      ctx.fillText('A/D: Gerak  W+J/K: Serangan Udara  S+J: Launcher  S+K: Sweep  L+J: Counter  U/I/O: Jurus  ESC: Pause/Skill Menu', W / 2, 28);
     }
 
     ctx.restore();
   }
 
   // =========================================================
-  // 12. CINEMATIC INTRO & OVERLAYS
+  // 13. INTRO, CUTSCENES & OVERLAYS
   // =========================================================
   function renderIntroCinematic() {
     const sc = INTRO_SCENES[introIndex];
     ctx.save();
-    // Atmospheric scene background
     const g = ctx.createLinearGradient(0, 0, 0, H);
     if (sc.mood === 'peace') { g.addColorStop(0, '#2a4d69'); g.addColorStop(1, '#e8a87c'); }
     else if (sc.mood === 'raid' || sc.mood === 'abduct') { g.addColorStop(0, '#14080a'); g.addColorStop(1, '#852214'); }
     else if (sc.mood === 'vow') { g.addColorStop(0, '#0d0f1a'); g.addColorStop(1, '#3b2429'); }
     else { g.addColorStop(0, '#090b12'); g.addColorStop(1, '#1e2438'); }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-    // Custom scene illustrations
     if (sc.mood === 'peace') {
       ctx.fillStyle = '#3b2c23'; ctx.fillRect(0, 520, W, 200);
-      // Cottage
       ctx.fillStyle = '#5c4132'; ctx.fillRect(190, 350, 210, 170);
       ctx.fillStyle = '#3d251b';
       ctx.beginPath(); ctx.moveTo(165, 355); ctx.lineTo(295, 255); ctx.lineTo(425, 355); ctx.fill();
-      // Arka & Elena silhouettes holding hands
       ctx.fillStyle = '#1d2233'; ctx.fillRect(610, 415, 28, 105);
       ctx.beginPath(); ctx.arc(624, 400, 15, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#6e2e46'; ctx.fillRect(654, 425, 24, 95);
@@ -2421,24 +3120,17 @@
       ctx.fillStyle = '#1c1212'; ctx.fillRect(0, 520, W, 200);
       for (let i = 0; i < 6; i++) {
         ctx.fillStyle = `rgba(255, ${95 + (i % 3) * 35}, 25, 0.55)`;
-        ctx.beginPath();
-        ctx.arc(160 + i * 200, 460 + Math.sin(globalTime * 6 + i) * 15, 70, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(160 + i * 200, 460 + Math.sin(globalTime * 6 + i) * 15, 70, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = '#0c0b10';
-      for (let s = 0; s < 5; s++) {
-        ctx.fillRect(260 + s * 170, 420, 34, 100);
-      }
+      for (let s = 0; s < 5; s++) ctx.fillRect(260 + s * 170, 420, 34, 100);
     } else if (sc.mood === 'abduct') {
       ctx.fillStyle = '#120a12'; ctx.fillRect(0, 520, W, 200);
-      // Lord Varkhan towering silhouette
       ctx.fillStyle = '#170d1c'; ctx.fillRect(710, 310, 62, 210);
       ctx.fillStyle = '#ff3838'; ctx.fillRect(732, 326, 18, 6);
-      // Elena dragged
       ctx.fillStyle = '#6e2e46'; ctx.fillRect(640, 415, 24, 105);
     } else if (sc.mood === 'vow') {
       ctx.fillStyle = '#141218'; ctx.fillRect(0, 520, W, 200);
-      // Glowing locket
       const pulse = 18 + Math.sin(globalTime * 4) * 5;
       const lg = ctx.createRadialGradient(W / 2, 360, 4, W / 2, 360, 90);
       lg.addColorStop(0, '#ffe89c'); lg.addColorStop(1, 'rgba(255,190,80,0)');
@@ -2446,151 +3138,117 @@
       ctx.fillStyle = '#f5c556'; ctx.beginPath(); ctx.arc(W / 2, 360, pulse, 0, Math.PI * 2); ctx.fill();
     } else if (sc.mood === 'armup') {
       ctx.fillStyle = '#12151f'; ctx.fillRect(0, 520, W, 200);
-      // Giant gleaming blade
       ctx.fillStyle = '#dbe5f5';
       ctx.beginPath(); ctx.moveTo(W / 2 - 14, 170); ctx.lineTo(W / 2 + 14, 170); ctx.lineTo(W / 2, 480); ctx.fill();
       ctx.fillStyle = '#d4a857'; ctx.fillRect(W / 2 - 55, 165, 110, 14);
     }
 
-    // Title Reveal & Start Menu
     if (sc.mood === 'title_reveal' || sc.mood === 'start_menu') {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#d4a857';
-      ctx.font = '700 18px sans-serif';
-      ctx.fillText('2D ACTION ADVENTURE STORY CAMPAIGN', W / 2, 215);
-
-      ctx.fillStyle = '#fff2db';
-      ctx.font = '900 72px Georgia, serif';
+      ctx.fillStyle = '#d4a857'; ctx.font = '700 18px sans-serif';
+      ctx.fillText('2D ANIME ACTION ADVENTURE — ULTIMATE COMBAT', W / 2, 215);
+      ctx.fillStyle = '#fff2db'; ctx.font = '900 72px Georgia, serif';
       ctx.fillText('THE LAST PROMISE', W / 2, 300);
-
-      ctx.fillStyle = '#c4cada';
-      ctx.font = '600 18px sans-serif';
-      ctx.fillText('30 Wilayah  •  5 Dunia  •  6 Boss Epik  •  Demi Menyelamatkan Elena', W / 2, 355);
+      ctx.fillStyle = '#c4cada'; ctx.font = '600 17px sans-serif';
+      ctx.fillText('30 Wilayah  •  10 Jurus Kustom  •  Skill Clash & Ultimate Clash', W / 2, 355);
 
       if (sc.mood === 'title_reveal') {
         ctx.fillStyle = '#f3c874'; ctx.font = '700 16px sans-serif';
         ctx.fillText('Tekan [SPACE] atau Klik untuk melanjutkan...', W / 2, 500);
       } else {
         drawCanvasButton(W / 2 - 135, 430, 270, 56, 'START GAME', '#8c5a22', '#f3c874');
-        drawCanvasButton(W / 2 - 135, 502, 270, 44, 'PILIH LEVEL / SHOP', '#232a3d', '#8da0c4');
+        drawCanvasButton(W / 2 - 135, 502, 270, 44, 'CAMPAIGN / SKILL / SHOP', '#232a3d', '#8da0c4');
         drawCanvasButton(W / 2 - 135, 558, 270, 38, 'ULANGI CERITA PEMBUKA', '#171b28', '#68738f');
       }
     } else {
-      // Dialogue Box
-      ctx.fillStyle = 'rgba(8, 10, 16, 0.85)';
-      ctx.fillRect(90, 515, W - 180, 165);
-      ctx.strokeStyle = '#d4a857'; ctx.lineWidth = 2;
-      ctx.strokeRect(90, 515, W - 180, 165);
-
+      ctx.fillStyle = 'rgba(8, 10, 16, 0.85)'; ctx.fillRect(90, 515, W - 180, 165);
+      ctx.strokeStyle = '#d4a857'; ctx.lineWidth = 2; ctx.strokeRect(90, 515, W - 180, 165);
       ctx.textAlign = 'left';
       ctx.fillStyle = '#f3c874'; ctx.font = '800 16px sans-serif';
       ctx.fillText(`${sc.title}  —  ${sc.speaker}`, 120, 552);
-
       ctx.fillStyle = '#f0ebe1'; ctx.font = '500 20px sans-serif';
       wrapText(ctx, sc.text, 120, 592, W - 250, 28);
-
       ctx.textAlign = 'right';
       ctx.fillStyle = '#9aa8c7'; ctx.font = '700 14px sans-serif';
       ctx.fillText('[SPACE / KLIK] Lanjut   |   [S] Lewati Intro', W - 120, 662);
     }
 
-    if (introFade < 1) {
-      ctx.fillStyle = `rgba(0,0,0,${1 - introFade})`;
-      ctx.fillRect(0, 0, W, H);
-    }
+    if (introFade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - introFade})`; ctx.fillRect(0, 0, W, H); }
     ctx.restore();
   }
 
   function drawCanvasButton(x, y, w, h, label, bg, border) {
     ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = border; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = '#fff5e0'; ctx.font = '800 17px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff5e0'; ctx.font = '800 16px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(label, x + w / 2, y + h / 2 + 6);
   }
 
   function renderWorldCutscene() {
-    ctx.fillStyle = '#090b12';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#090b12'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f3c874'; ctx.font = '800 28px Georgia, serif';
     ctx.fillText(`${worldCutsceneInfo.world.name} DITAKLUKKAN!`, W / 2, 230);
     ctx.fillStyle = '#d9e0f2'; ctx.font = '500 20px sans-serif';
-    wrapTextCenter(ctx,
-      `Komandan wilayah ini telah tumbang. Arka menatap cakrawala menuju ${worldCutsceneInfo.nextWorld.name}. "Bertahanlah, Elena. Aku semakin dekat."`,
-      W / 2, 310, 760, 32);
+    wrapText(ctx, `Komandan wilayah ini telah tumbang. Arka menatap cakrawala menuju ${worldCutsceneInfo.nextWorld.name}. "Bertahanlah, Elena. Aku semakin dekat."`, W / 2, 310, 760, 32);
     drawCanvasButton(W / 2 - 130, 460, 260, 52, 'LANJUT KE DUNIA BERIKUTNYA', '#8c5a22', '#f3c874');
   }
 
   function renderBossIntroBanner() {
-    ctx.fillStyle = 'rgba(0,0,0,0.62)';
-    ctx.fillRect(0, 250, W, 170);
+    ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.fillRect(0, 250, W, 170);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff6959'; ctx.font = '800 18px sans-serif';
-    ctx.fillText('BOSS BATTLE', W / 2, 295);
-    ctx.fillStyle = '#fff2db'; ctx.font = '900 48px Georgia, serif';
-    ctx.fillText(activeBoss ? activeBoss.name : 'BOSS', W / 2, 355);
+    ctx.fillStyle = '#ff6959'; ctx.font = '800 18px sans-serif'; ctx.fillText('BOSS BATTLE', W / 2, 295);
+    ctx.fillStyle = '#fff2db'; ctx.font = '900 48px Georgia, serif'; ctx.fillText(activeBoss ? activeBoss.name : 'BOSS', W / 2, 355);
     ctx.fillStyle = '#d4a857'; ctx.font = '600 15px sans-serif';
-    ctx.fillText('Pelajari pola serangan dan tunggu celah untuk membalas!', W / 2, 392);
+    ctx.fillText('Siapkan jurus terbaikmu untuk Skill Clash & Ultimate Clash!', W / 2, 392);
   }
 
   function renderPauseOverlay() {
-    ctx.fillStyle = 'rgba(5, 7, 12, 0.78)';
-    ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f3c874'; ctx.font = '900 40px Georgia, serif';
-    ctx.fillText('GAME PAUSED', W / 2, 200);
-    drawCanvasButton(W / 2 - 135, 255, 270, 48, 'LANJUTKAN', '#8c5a22', '#f3c874');
-    drawCanvasButton(W / 2 - 135, 318, 270, 48, 'SHOP & UPGRADE', '#2a3752', '#7093c9');
-    drawCanvasButton(W / 2 - 135, 381, 270, 48, 'PETA CAMPAIGN (30 LEVEL)', '#2a3752', '#7093c9');
-    drawCanvasButton(W / 2 - 135, 444, 270, 44, sfx.muted ? 'SUARA: MATI' : 'SUARA: AKTIF', '#1c202e', '#636d8a');
-    drawCanvasButton(W / 2 - 135, 502, 270, 44, 'KEMBALI KE MENU', '#591e1e', '#bd5353');
+    ctx.fillStyle = 'rgba(5, 7, 12, 0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#f3c874'; ctx.font = '900 40px Georgia, serif';
+    ctx.fillText('GAME PAUSED', W / 2, 185);
+    drawCanvasButton(W / 2 - 140, 240, 280, 46, 'LANJUTKAN', '#8c5a22', '#f3c874');
+    drawCanvasButton(W / 2 - 140, 298, 280, 46, 'ATUR JURUS & SKILL (U/I/O)', '#1f4263', '#6fd0ff');
+    drawCanvasButton(W / 2 - 140, 356, 280, 46, 'SHOP & UPGRADE', '#2a3752', '#7093c9');
+    drawCanvasButton(W / 2 - 140, 414, 280, 46, 'PETA CAMPAIGN (30 LEVEL)', '#2a3752', '#7093c9');
+    drawCanvasButton(W / 2 - 140, 472, 280, 42, sfx.muted ? 'SUARA: MATI' : 'SUARA: AKTIF', '#1c202e', '#636d8a');
+    drawCanvasButton(W / 2 - 140, 526, 280, 42, 'KEMBALI KE MENU', '#591e1e', '#bd5353');
   }
 
   function renderGameOverOverlay() {
-    ctx.fillStyle = 'rgba(15, 4, 6, 0.82)';
-    ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff6363'; ctx.font = '900 52px Georgia, serif';
+    ctx.fillStyle = 'rgba(15, 4, 6, 0.82)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ff6363'; ctx.font = '900 52px Georgia, serif';
     ctx.fillText('ARKA TUMBANG', W / 2, 240);
     ctx.fillStyle = '#d9ced0'; ctx.font = '500 18px sans-serif';
     ctx.fillText('Janji kepada Elena belum berakhir. Bangkitlah kembali!', W / 2, 290);
-
     const hasCP = save.checkpoint && save.checkpoint.level === currentLevelData.level;
-    if (hasCP) {
-      drawCanvasButton(W / 2 - 145, 350, 290, 50, 'LANJUT DARI CHECKPOINT (-15% Gold)', '#8c5a22', '#f3c874');
-    }
+    if (hasCP) drawCanvasButton(W / 2 - 145, 350, 290, 50, 'LANJUT DARI CHECKPOINT (-15% Gold)', '#8c5a22', '#f3c874');
     drawCanvasButton(W / 2 - 145, 416, 290, 48, 'ULANGI LEVEL', '#2a3752', '#7093c9');
     drawCanvasButton(W / 2 - 145, 478, 290, 44, 'PETA CAMPAIGN / SHOP', '#1c202e', '#636d8a');
   }
 
   function renderLevelClearOverlay() {
-    ctx.fillStyle = 'rgba(6, 10, 16, 0.84)';
-    ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f3c874'; ctx.font = '900 44px Georgia, serif';
-    ctx.fillText('WILAYAH DITAKLUKKAN!', W / 2, 210);
+    ctx.fillStyle = 'rgba(6, 10, 16, 0.84)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#f3c874'; ctx.font = '900 44px Georgia, serif';
+    ctx.fillText('WILAYAH DITAKLUKKAN!', W / 2, 200);
     ctx.fillStyle = '#e8eefc'; ctx.font = '600 18px sans-serif';
-    ctx.fillText(`Level ${currentLevelData.level}: ${currentLevelData.name}`, W / 2, 255);
+    ctx.fillText(`Level ${currentLevelData.level}: ${currentLevelData.name}`, W / 2, 245);
     ctx.fillStyle = '#9effb0'; ctx.font = '700 17px sans-serif';
-    ctx.fillText(`Reward: +${currentLevelData.rewardGold} Gold  •  +${currentLevelData.rewardXP} XP  •  +${currentLevelData.rewardMat} Material`, W / 2, 305);
+    ctx.fillText(`Reward: +${currentLevelData.rewardGold} Gold  •  +${currentLevelData.rewardXP} XP  •  +${currentLevelData.rewardMat} Material`, W / 2, 295);
     ctx.fillStyle = '#b7c4de'; ctx.font = '500 15px sans-serif';
-    ctx.fillText(`Musuh Dikalahkan: ${levelStats.kills}   |   Kombo Maksimal: ${levelStats.maxCombo} Hit`, W / 2, 340);
-
-    drawCanvasButton(W / 2 - 140, 385, 280, 52, 'LEVEL BERIKUTNYA', '#8c5a22', '#f3c874');
-    drawCanvasButton(W / 2 - 140, 452, 280, 46, 'SHOP & UPGRADE', '#2a3752', '#7093c9');
-    drawCanvasButton(W / 2 - 140, 512, 280, 42, 'PETA CAMPAIGN', '#1c202e', '#636d8a');
+    ctx.fillText(`Musuh: ${levelStats.kills}  |  Max Combo: ${levelStats.maxCombo} Hit  |  Adu Jurus Menang: ${levelStats.clashesWon}`, W / 2, 330);
+    drawCanvasButton(W / 2 - 140, 375, 280, 50, 'LEVEL BERIKUTNYA', '#8c5a22', '#f3c874');
+    drawCanvasButton(W / 2 - 140, 438, 280, 45, 'BELI & ATUR JURUS (SKILL)', '#1f4263', '#6fd0ff');
+    drawCanvasButton(W / 2 - 140, 495, 280, 45, 'SHOP & UPGRADE', '#2a3752', '#7093c9');
+    drawCanvasButton(W / 2 - 140, 552, 280, 40, 'PETA CAMPAIGN', '#1c202e', '#636d8a');
   }
 
   function renderVictoryOverlay() {
-    ctx.fillStyle = 'rgba(12, 8, 18, 0.9)';
-    ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffe182'; ctx.font = '900 50px Georgia, serif';
+    ctx.fillStyle = 'rgba(12, 8, 18, 0.9)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe182'; ctx.font = '900 50px Georgia, serif';
     ctx.fillText('THE LAST PROMISE — TERPENUHI', W / 2, 210);
     ctx.fillStyle = '#f0e8dc'; ctx.font = '500 20px sans-serif';
-    wrapTextCenter(ctx,
-      'Lord Varkhan akhirnya takluk di tangan Arka. Di puncak menara kastil, Arka memeluk Elena kembali. Perjalanan melewati 30 wilayah berbahaya telah usai dengan kemenangan.',
-      W / 2, 285, 780, 32);
+    wrapText(ctx, 'Lord Varkhan akhirnya takluk di tangan Arka. Di puncak menara kastil, Arka memeluk Elena kembali. Perjalanan melewati 30 wilayah berbahaya telah usai dengan kemenangan.', W / 2, 285, 780, 32);
     drawCanvasButton(W / 2 - 140, 445, 280, 52, 'PETA CAMPAIGN (REPLAY)', '#8c5a22', '#f3c874');
     drawCanvasButton(W / 2 - 140, 515, 280, 44, 'KEMBALI KE MENU UTAMA', '#232a3d', '#8da0c4');
   }
@@ -2601,19 +3259,14 @@
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n] + ' ';
       if (context.measureText(testLine).width > maxWidth && n > 0) {
-        context.fillText(line, x, y);
-        line = words[n] + ' ';
-        y += lineHeight;
+        context.fillText(line, x, y); line = words[n] + ' '; y += lineHeight;
       } else line = testLine;
     }
     context.fillText(line, x, y);
   }
-  function wrapTextCenter(context, text, x, y, maxWidth, lineHeight) {
-    wrapText(context, text, x, y, maxWidth, lineHeight);
-  }
 
   // =========================================================
-  // 13. SHOP, UPGRADES & 30-LEVEL CAMPAIGN MODAL UI
+  // 14. CAMPAIGN, CUSTOM SKILL LOADOUT & SHOP MODAL UI
   // =========================================================
   function openModal(mode) {
     modalOverlay.classList.add('active');
@@ -2639,8 +3292,8 @@
       </div>
       <div class="tabs">
         <button class="tab-btn ${tab === 'campaign' ? 'active' : ''}" data-tab="campaign">Campaign (30 Level)</button>
+        <button class="tab-btn ${tab === 'skills' ? 'active' : ''}" data-tab="skills">Koleksi & Slot Jurus (10)</button>
         <button class="tab-btn ${tab === 'stats' ? 'active' : ''}" data-tab="stats">Character Upgrade</button>
-        <button class="tab-btn ${tab === 'skills' ? 'active' : ''}" data-tab="skills">Skill Tree</button>
         <button class="tab-btn ${tab === 'shop' ? 'active' : ''}" data-tab="shop">Shop (Weapon/Armor/Potion)</button>
         <button class="tab-btn ${tab === 'system' ? 'active' : ''}" data-tab="system">Save / Reset</button>
       </div>
@@ -2653,11 +3306,9 @@
           const ld = LEVELS[lv - 1];
           const locked = lv > save.unlockedLevel;
           const stLv = save.levelStatus[lv] || 'not_started';
-          const badge = stLv === 'completed'
-            ? '<span class="badge b-done">Completed</span>'
-            : stLv === 'in_progress'
-              ? '<span class="badge b-prog">In Progress</span>'
-              : '<span class="badge b-none">Not Started</span>';
+          const badge = stLv === 'completed' ? '<span class="badge b-done">Completed</span>'
+            : stLv === 'in_progress' ? '<span class="badge b-prog">In Progress</span>'
+            : '<span class="badge b-none">Not Started</span>';
           html += `
             <div class="level-tile ${locked ? 'locked' : ''}" data-level="${lv}">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
@@ -2671,6 +3322,56 @@
         }
         html += `</div></div>`;
       });
+    } else if (tab === 'skills') {
+      const slotNames = ['SLOT 1 [U]', 'SLOT 2 [I]', 'SLOT 3 [O]'];
+      html += `<div class="slot-banner">`;
+      save.equippedSkills.forEach((skId, idx) => {
+        const sk = SKILL_CATALOG[skId] || SKILL_CATALOG.rage;
+        html += `<div class="slot-box">
+          <div style="font-size:11px;color:#9bb0d4;font-weight:700;">${slotNames[idx]}</div>
+          <div style="font-size:15px;font-weight:800;color:${sk.color};margin-top:2px;">${sk.name}</div>
+          <div class="hint-small">${sk.element.toUpperCase()} • ${sk.iClass.toUpperCase()} • ${sk.costEnergy} EN</div>
+        </div>`;
+      });
+      html += `</div><p class="hint-small" style="margin-bottom:10px;">Keunggulan Elemen: <strong>Water &gt; Fire &gt; Wind &gt; Lightning &gt; Water</strong>. Beli jurus baru dengan Gold dan pasang ke Slot U / I / O kapan saja!</p><div class="grid-cards">`;
+
+      Object.values(SKILL_CATALOG).forEach(sk => {
+        const owned = save.unlockedSkills.includes(sk.id);
+        const curTier = save.skillTiers[sk.id] || 1;
+        const nextTier = sk.tiers[curTier];
+        const eqIdx = save.equippedSkills.indexOf(sk.id);
+
+        html += `<div class="card"><div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h4 style="color:${sk.color};">${sk.name}</h4>
+            <span class="badge b-elem">${sk.element.toUpperCase()} • ${sk.iClass.toUpperCase()}</span>
+          </div>
+          <p style="margin-top:6px;">${sk.desc}</p>
+          <p style="margin-top:4px;color:#ffd98a;">Energi: ${sk.costEnergy} | Tier: ${curTier}/3</p>
+        </div><div style="display:flex;flex-direction:column;gap:6px;">`;
+
+        if (!owned) {
+          const canBuy = save.gold >= sk.buyGold && save.materials >= sk.buyMat;
+          html += `<button class="btn" data-buyskill="${sk.id}" ${!canBuy ? 'disabled' : ''}>BELI JURUS (${sk.buyGold}G${sk.buyMat ? ` + ${sk.buyMat} Mat` : ''})</button>`;
+        } else {
+          html += `<div style="display:flex;gap:5px;">`;
+          [0, 1, 2].forEach(sIdx => {
+            const isHere = eqIdx === sIdx;
+            html += `<button class="btn ${isHere ? 'btn-active-slot' : 'btn-secondary'}" style="flex:1;" data-eqskill="${sk.id}" data-slot="${sIdx}">
+              ${isHere ? `✔ ${['U','I','O'][sIdx]}` : `Slot ${['U','I','O'][sIdx]}`}
+            </button>`;
+          });
+          html += `</div>`;
+          if (nextTier) {
+            const canUp = save.gold >= nextTier.gold && save.materials >= nextTier.mat;
+            html += `<button class="btn" data-upskill="${sk.id}" ${!canUp ? 'disabled' : ''}>Upgrade Tier ${nextTier.lvl} (${nextTier.gold}G + ${nextTier.mat} Mat)</button>`;
+          } else {
+            html += `<button class="btn" disabled>MAX TIER</button>`;
+          }
+        }
+        html += `</div></div>`;
+      });
+      html += `</div>`;
     } else if (tab === 'stats') {
       const statDefs = [
         { k: 'atk', label: 'Attack Damage (+4 ATK)', baseCost: 70 },
@@ -2686,42 +3387,9 @@
         const cur = save.upgrades[sd.k];
         const cost = sd.baseCost + cur * 55;
         const maxed = cur >= 8;
-        html += `
-          <div class="stat-row">
-            <div>
-              <strong>${sd.label}</strong>
-              <div class="hint-small">Tingkat saat ini: ${cur} / 8</div>
-            </div>
-            <button class="btn" data-upstat="${sd.k}" data-cost="${cost}" ${maxed || save.gold < cost ? 'disabled' : ''}>
-              ${maxed ? 'MAX' : `UPGRADE (${cost}G)`}
-            </button>
-          </div>
-        `;
+        html += `<div class="stat-row"><div><strong>${sd.label}</strong><div class="hint-small">Tingkat saat ini: ${cur} / 8</div></div>
+          <button class="btn" data-upstat="${sd.k}" data-cost="${cost}" ${maxed || save.gold < cost ? 'disabled' : ''}>${maxed ? 'MAX' : `UPGRADE (${cost}G)`}</button></div>`;
       });
-    } else if (tab === 'skills') {
-      html += `<div class="grid-cards">`;
-      Object.keys(SKILL_TREES).forEach(skKey => {
-        const tree = SKILL_TREES[skKey];
-        const curTier = save.skillTiers[skKey];
-        const nextTier = tree.tiers[curTier]; // index curTier is next level (since tier 1 = idx 0)
-        html += `<div class="card"><div><h4>${tree.name} (Tier ${curTier}/3)</h4>`;
-        tree.tiers.forEach(t => {
-          const unlocked = curTier >= t.lvl;
-          html += `<p style="margin-top:6px;color:${unlocked ? '#9effb0' : '#96a0bd'};">
-            ${unlocked ? '✔' : '🔒'} <strong>${t.label}:</strong> ${t.desc}</p>`;
-        });
-        html += `</div>`;
-        if (nextTier) {
-          const canBuy = save.gold >= nextTier.gold && save.materials >= nextTier.mat;
-          html += `<button class="btn" data-upskill="${skKey}" ${!canBuy ? 'disabled' : ''}>
-            Upgrade Tier ${nextTier.lvl} (${nextTier.gold}G + ${nextTier.mat} Mat)
-          </button>`;
-        } else {
-          html += `<button class="btn" disabled>MAX TIER</button>`;
-        }
-        html += `</div>`;
-      });
-      html += `</div>`;
     } else if (tab === 'shop') {
       html += `<h3 style="color:#f3c874;margin-bottom:8px;">Weapons</h3><div class="grid-cards" style="margin-bottom:16px;">`;
       SHOP_WEAPONS.forEach(w => {
@@ -2750,54 +3418,67 @@
         html += `</div>`;
       });
       html += `</div><h3 style="color:#f3c874;margin-bottom:8px;">Consumables & Materials</h3><div class="grid-cards">
-        <div class="card">
-          <div><h4>Healing Potion (Dimiliki: ${save.potions})</h4><p>Memulihkan 45% Max HP di tengah pertempuran [H].</p></div>
-          <button class="btn" data-buypotion="1" ${save.gold < 45 ? 'disabled' : ''}>BELI POTION (45G)</button>
-        </div>
-        <div class="card">
-          <div><h4>Upgrade Material (Dimiliki: ${save.materials})</h4><p>Bahan tempa senjata, zirah, dan Skill Tree.</p></div>
-          <button class="btn" data-buymat="1" ${save.gold < 95 ? 'disabled' : ''}>BELI MATERIAL (95G)</button>
-        </div>
-      </div>`;
+        <div class="card"><div><h4>Healing Potion (Dimiliki: ${save.potions})</h4><p>Memulihkan 45% Max HP [H].</p></div>
+          <button class="btn" data-buypotion="1" ${save.gold < 45 ? 'disabled' : ''}>BELI POTION (45G)</button></div>
+        <div class="card"><div><h4>Upgrade Material (Dimiliki: ${save.materials})</h4><p>Bahan tempa senjata, zirah, dan jurus.</p></div>
+          <button class="btn" data-buymat="1" ${save.gold < 95 ? 'disabled' : ''}>BELI MATERIAL (95G)</button></div></div>`;
     } else if (tab === 'system') {
       html += `
-        <div class="stat-row">
-          <div><strong>Simpan Progres Manual</strong><div class="hint-small">Progres tersimpan otomatis di browser (localStorage).</div></div>
-          <button class="btn" id="btnManualSave">SIMPAN SEKARANG</button>
-        </div>
-        <div class="stat-row">
-          <div><strong>Reset Seluruh Progres</strong><div class="hint-small">Menghapus save dan mengulang dari Scene 1.</div></div>
-          <button class="btn btn-danger" id="btnResetSave">HAPUS SAVE</button>
-        </div>
+        <div class="stat-row"><div><strong>Simpan Progres Manual</strong><div class="hint-small">Progres tersimpan otomatis di browser.</div></div>
+          <button class="btn" id="btnManualSave">SIMPAN SEKARANG</button></div>
+        <div class="stat-row"><div><strong>Reset Seluruh Progres</strong><div class="hint-small">Menghapus save dan mengulang dari Scene 1.</div></div>
+          <button class="btn btn-danger" id="btnResetSave">HAPUS SAVE</button></div>
       `;
     }
 
     modalPanel.innerHTML = html;
 
-    // Bind events
     document.getElementById('btnCloseModal').onclick = closeModal;
     modalPanel.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => renderModal(b.dataset.tab));
     modalPanel.querySelectorAll('.level-tile:not(.locked)').forEach(t => {
-      t.onclick = () => {
-        const lv = Number(t.dataset.level);
-        closeModal();
-        startLevel(lv, false);
+      t.onclick = () => { closeModal(); startLevel(Number(t.dataset.level), false); };
+    });
+    modalPanel.querySelectorAll('[data-buyskill]').forEach(b => {
+      b.onclick = () => {
+        const sk = SKILL_CATALOG[b.dataset.buyskill];
+        if (sk && save.gold >= sk.buyGold && save.materials >= sk.buyMat) {
+          save.gold -= sk.buyGold; save.materials -= sk.buyMat;
+          save.unlockedSkills.push(sk.id);
+          saveGame(); sfx.sfxVictory(); renderModal('skills');
+        }
+      };
+    });
+    modalPanel.querySelectorAll('[data-eqskill]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.eqskill;
+        const slot = Number(b.dataset.slot);
+        const existingIdx = save.equippedSkills.indexOf(id);
+        if (existingIdx !== -1 && existingIdx !== slot) {
+          // Swap cleanly so no duplicate slots
+          const temp = save.equippedSkills[slot];
+          save.equippedSkills[slot] = id;
+          save.equippedSkills[existingIdx] = temp;
+        } else {
+          save.equippedSkills[slot] = id;
+        }
+        saveGame(); sfx.sfxPickup(); renderModal('skills');
+      };
+    });
+    modalPanel.querySelectorAll('[data-upskill]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.upskill;
+        const nextT = SKILL_CATALOG[k].tiers[save.skillTiers[k] || 1];
+        if (nextT && save.gold >= nextT.gold && save.materials >= nextT.mat) {
+          save.gold -= nextT.gold; save.materials -= nextT.mat;
+          save.skillTiers[k] = (save.skillTiers[k] || 1) + 1;
+          saveGame(); sfx.sfxVictory(); renderModal('skills');
+        }
       };
     });
     modalPanel.querySelectorAll('[data-upstat]').forEach(b => {
       b.onclick = () => {
         const k = b.dataset.upstat, c = Number(b.dataset.cost);
         if (save.gold >= c) { save.gold -= c; save.upgrades[k]++; saveGame(); sfx.sfxPickup(); renderModal('stats'); }
-      };
-    });
-    modalPanel.querySelectorAll('[data-upskill]').forEach(b => {
-      b.onclick = () => {
-        const k = b.dataset.upskill;
-        const nextT = SKILL_TREES[k].tiers[save.skillTiers[k]];
-        if (nextT && save.gold >= nextT.gold && save.materials >= nextT.mat) {
-          save.gold -= nextT.gold; save.materials -= nextT.mat; save.skillTiers[k]++;
-          saveGame(); sfx.sfxVictory(); renderModal('skills');
-        }
       };
     });
     modalPanel.querySelectorAll('[data-buywep]').forEach(b => {
@@ -2837,61 +3518,41 @@
     if (rs) rs.onclick = () => {
       if (confirm('Yakin menghapus semua progres?')) {
         localStorage.removeItem(SAVE_KEY);
-        save = createDefaultSave();
-        saveGame();
-        closeModal();
-        introIndex = 0;
-        screenMode = 'intro';
+        save = createDefaultSave(); saveGame(); closeModal();
+        introIndex = 0; screenMode = 'intro';
       }
     };
   }
 
   // =========================================================
-  // 14. INPUT & CANVAS CLICK HANDLERS
+  // 15. INPUT & CANVAS CLICK HANDLERS
   // =========================================================
   function advanceIntro() {
-    sfx.unlock();
-    sfx.setBGM('story');
+    sfx.unlock(); sfx.setBGM('story');
     if (introIndex < INTRO_SCENES.length - 1) {
-      introIndex++;
-      introFade = 0;
-      if (introIndex === 6) {
-        save.storySeen = true;
-        saveGame();
-      }
+      introIndex++; introFade = 0;
+      if (introIndex === 6) { save.storySeen = true; saveGame(); }
     }
   }
 
   window.addEventListener('keydown', (e) => {
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-      e.preventDefault();
-    }
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     sfx.unlock();
-    if (!e.repeat && !keys[e.code]) {
-      justPressed[e.code] = true;
-    }
+    if (!e.repeat && !keys[e.code]) justPressed[e.code] = true;
     keys[e.code] = true;
 
     if (e.code === 'KeyS' && screenMode === 'intro' && introIndex < 6) {
-      introIndex = 6;
-      save.storySeen = true;
-      saveGame();
+      introIndex = 6; save.storySeen = true; saveGame();
     }
     if (e.code === 'Escape') {
-      if (modalOverlay.classList.contains('active')) {
-        closeModal();
-      } else if (screenMode === 'playing') {
-        screenMode = 'paused';
-      } else if (screenMode === 'paused') {
-        screenMode = 'playing';
-      }
+      if (modalOverlay.classList.contains('active')) closeModal();
+      else if (screenMode === 'playing') screenMode = 'paused';
+      else if (screenMode === 'paused') screenMode = 'playing';
     }
   });
 
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-  window.addEventListener('blur', () => {
-    for (const k of Object.keys(keys)) keys[k] = false;
-  });
+  window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
 
   canvas.addEventListener('click', (e) => {
     sfx.unlock();
@@ -2900,21 +3561,13 @@
     const cy = (e.clientY - rect.top) * (H / rect.height);
 
     if (screenMode === 'intro') {
-      if (introIndex < 6) {
-        advanceIntro();
-      } else {
-        // Scene 7 Start Menu buttons
-        if (cx >= W / 2 - 135 && cx <= W / 2 + 135) {
-          if (cy >= 430 && cy <= 486) {
-            const hasCP = save.checkpoint && save.checkpoint.level === save.unlockedLevel;
-            startLevel(save.unlockedLevel, hasCP);
-          } else if (cy >= 502 && cy <= 546) {
-            openModal('campaign');
-          } else if (cy >= 558 && cy <= 596) {
-            introIndex = 0;
-            introFade = 0;
-          }
-        }
+      if (introIndex < 6) advanceIntro();
+      else if (cx >= W / 2 - 135 && cx <= W / 2 + 135) {
+        if (cy >= 430 && cy <= 486) {
+          const hasCP = save.checkpoint && save.checkpoint.level === save.unlockedLevel;
+          startLevel(save.unlockedLevel, hasCP);
+        } else if (cy >= 502 && cy <= 546) openModal('campaign');
+        else if (cy >= 558 && cy <= 596) { introIndex = 0; introFade = 0; }
       }
       return;
     }
@@ -2926,33 +3579,31 @@
       return;
     }
 
-    if (screenMode === 'paused' && cx >= W / 2 - 135 && cx <= W / 2 + 135) {
-      if (cy >= 255 && cy <= 303) screenMode = 'playing';
-      else if (cy >= 318 && cy <= 366) openModal('shop');
-      else if (cy >= 381 && cy <= 429) openModal('campaign');
-      else if (cy >= 444 && cy <= 488) sfx.muted = !sfx.muted;
-      else if (cy >= 502 && cy <= 546) { screenMode = 'intro'; introIndex = 6; sfx.setBGM('story'); }
+    if (screenMode === 'paused' && cx >= W / 2 - 140 && cx <= W / 2 + 140) {
+      if (cy >= 240 && cy <= 286) screenMode = 'playing';
+      else if (cy >= 298 && cy <= 344) openModal('skills');
+      else if (cy >= 356 && cy <= 402) openModal('shop');
+      else if (cy >= 414 && cy <= 460) openModal('campaign');
+      else if (cy >= 472 && cy <= 514) sfx.muted = !sfx.muted;
+      else if (cy >= 526 && cy <= 568) { screenMode = 'intro'; introIndex = 6; sfx.setBGM('story'); }
       return;
     }
 
     if (screenMode === 'gameover' && cx >= W / 2 - 145 && cx <= W / 2 + 145) {
       const hasCP = save.checkpoint && save.checkpoint.level === currentLevelData.level;
       if (hasCP && cy >= 350 && cy <= 400) {
-        save.gold = Math.max(0, Math.floor(save.gold * 0.85));
-        saveGame();
+        save.gold = Math.max(0, Math.floor(save.gold * 0.85)); saveGame();
         startLevel(currentLevelData.level, true);
-      } else if (cy >= 416 && cy <= 464) {
-        startLevel(currentLevelData.level, false);
-      } else if (cy >= 478 && cy <= 522) {
-        openModal('campaign');
-      }
+      } else if (cy >= 416 && cy <= 464) startLevel(currentLevelData.level, false);
+      else if (cy >= 478 && cy <= 522) openModal('campaign');
       return;
     }
 
     if (screenMode === 'level_clear' && cx >= W / 2 - 140 && cx <= W / 2 + 140) {
-      if (cy >= 385 && cy <= 437) startLevel(Math.min(30, currentLevelData.level + 1), false);
-      else if (cy >= 452 && cy <= 498) openModal('shop');
-      else if (cy >= 512 && cy <= 554) openModal('campaign');
+      if (cy >= 375 && cy <= 425) startLevel(Math.min(30, currentLevelData.level + 1), false);
+      else if (cy >= 438 && cy <= 483) openModal('skills');
+      else if (cy >= 495 && cy <= 540) openModal('shop');
+      else if (cy >= 552 && cy <= 592) openModal('campaign');
       return;
     }
 
@@ -2963,7 +3614,7 @@
   });
 
   // =========================================================
-  // 15. MAIN GAME LOOP
+  // 16. MAIN LOOP
   // =========================================================
   let lastTime = performance.now();
   function loop(now) {
